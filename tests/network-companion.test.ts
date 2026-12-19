@@ -73,6 +73,31 @@ test('two clients share one generation slot', async () => {
   expect(mock.calls).toHaveLength(1);
 });
 
+test('container bind host requires production HTTPS origin and listens on all interfaces', async () => {
+  expect(() => readConfig({ INKSPIRE_BIND_HOST: '0.0.0.0' }))
+    .toThrow('Konfigurasi bind host tidak valid.');
+  expect(() => readConfig({ INKSPIRE_BIND_HOST: '0.0.0.0', INKSPIRE_PUBLIC_ORIGIN: origin }, true))
+    .toThrow('Akses LAN membutuhkan mode production.');
+  expect(() => readConfig({ INKSPIRE_BIND_HOST: '192.168.1.20', INKSPIRE_PUBLIC_ORIGIN: origin }))
+    .toThrow('Konfigurasi bind host tidak valid.');
+  const config = readConfig({ INKSPIRE_BIND_HOST: '0.0.0.0', INKSPIRE_PUBLIC_ORIGIN: origin });
+  expect(config.bindHost).toBe('0.0.0.0');
+  const mock = await startMock(); closes.push(mock.close);
+  const app = await startApp({ ...config, port: 0, mapicBaseURL: mock.origin,
+    mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 2000 });
+  closes.push(app.close);
+  expect(app.origin).toBe(origin);
+  expect(app.server.address()).toMatchObject({ address: '0.0.0.0' });
+  const port = (app.server.address() as AddressInfo).port;
+  const status = await new Promise<number>((resolve, reject) => {
+    const req = request({ hostname: '127.0.0.1', port, path: '/', method: 'GET',
+      headers: { Host: new URL(origin).host } }, res => { res.resume(); resolve(res.statusCode!); });
+    req.on('error', reject);
+    req.end();
+  });
+  expect(status).toBe(200);
+});
+
 test('localhost default still reports its actual ephemeral port', async () => {
   const mock = await startMock(); closes.push(mock.close);
   const app = await startApp({ ...readConfig({}), port: 0, mapicBaseURL: mock.origin,

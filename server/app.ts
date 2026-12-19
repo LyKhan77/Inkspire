@@ -47,7 +47,7 @@ export async function startApp(config: AppConfig) {
     if (req.headers.host !== new URL(origin).host || req.headers.origin !== origin) socket.destroy();
   });
   web = await createWeb(config, server);
-  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(config.port, '127.0.0.1', resolve); });
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(config.port, config.bindHost, resolve); });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Companion address missing');
   origin = config.origin.startsWith('https://') ? config.origin : `http://127.0.0.1:${address.port}`;

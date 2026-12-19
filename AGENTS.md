@@ -12,7 +12,7 @@ Browser menjalankan editor React. Companion Node.js bind ke `127.0.0.1:4173` sec
 
 Desain sistem lengkap: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Packaging server Docker LAN tersedia pada `compose.yaml` dan `Dockerfile`, memakai Docker Engine Linux native serta host networking untuk mempertahankan companion loopback. Konfigurasi runtime `.env.docker` hanya memberi token MaPic ke `app`; proxy/config writer tidak menerima kredensial. Volume retained menyimpan PKI, sedangkan draft tetap per browser. Panduan: [docs/docker-deployment.md](docs/docker-deployment.md). Gate container Linux dan sign-off server/device masih pending.
+Packaging server Docker LAN tersedia pada `compose.yaml` dan `Dockerfile` untuk semua OS dengan bridge network (Docker Engine, Desktop, atau rootless); hanya `proxy` yang mem-publish HTTPS dan companion tidak dipublikasikan. Quickstart otomatis mengisi origin hostname `.local` dari host, tetapi resolusi mDNS dan trust CA tetap mengikuti OS/device. Konfigurasi runtime `.env.docker` hanya memberi token MaPic ke `app`; proxy/config writer tidak menerima kredensial. Volume retained menyimpan PKI, sedangkan draft tetap per browser. Panduan: [docs/docker-deployment.md](docs/docker-deployment.md). Gate container dan sign-off server/device masih pending.
 
 ## 2. Tech Stack
 
@@ -93,8 +93,9 @@ Prefix seluruh perintah shell yang dijalankan agent dengan `rtk`. Gunakan `rtk p
 | Jalankan proxy LAN foreground | `rtk npm run lan:serve` |
 | Gate Caddy HTTPS terisolasi | `rtk npm run test:lan` |
 | Gate Docker Linux opt-in | `rtk npm run test:docker` (IP LAN dan image eksplisit) |
-| Quickstart Docker pada Linux | `rtk proxy ./scripts/docker.sh init` → edit `.env.docker` → `rtk proxy ./scripts/docker.sh up` |
-| Status/stop/export CA Docker | `rtk proxy ./scripts/docker.sh status`, `down`, atau `export-ca` |
+| Quickstart Docker (Linux/macOS/WSL) | `rtk proxy ./scripts/docker.sh init` → edit `.env.docker` → `rtk proxy ./scripts/docker.sh up` |
+| Quickstart Docker (Windows PowerShell) | `rtk proxy pwsh -File ./scripts/docker.ps1 init` → edit `.env.docker` → `rtk proxy pwsh -File ./scripts/docker.ps1 up` |
+| Status/stop/export CA Docker | `rtk proxy ./scripts/docker.sh status`, `down`, atau `export-ca` (PowerShell: `scripts/docker.ps1`) |
 | Instal browser tes | `rtk proxy npx playwright install chromium` |
 | E2E development | `rtk npm run test:e2e` |
 | E2E compiled production | `rtk proxy env INKSPIRE_TEST_MODE=production npm run test:e2e` |
@@ -163,7 +164,7 @@ Lisensi repository adalah [Apache-2.0](LICENSE), dipilih pengguna. Notice depend
 
 ### Boundary aplikasi dan layanan
 
-- Docker server menargetkan native Linux/rootful Engine dengan host networking; jangan menganggap Docker Desktop/rootless telah terverifikasi. Gunakan `--env-file .env.docker` untuk interpolation dan runtime env hanya pada `app`; config writer/proxy tidak menerima MaPic credentials. Healthcheck CLI tidak memanggil GPU. `test:docker` memakai project/mock/env terisolasi dan membutuhkan IP/image eksplisit; stop production mempertahankan volume PKI dan tidak menghentikan container lain.
+- Docker server memakai bridge network portabel untuk Linux/macOS/Windows (Engine, Desktop, rootless). Jangan mem-publish port `app` atau memakai host networking; hanya `proxy` yang mem-publish port HTTPS. Origin `.local` memerlukan mDNS OS; origin IPv4 privat tetap didukung. Gunakan `--env-file .env.docker` untuk interpolation dan runtime env hanya pada `app`; config writer/proxy tidak menerima MaPic credentials. Healthcheck CLI tidak memanggil GPU. `test:docker` memakai project/mock/env terisolasi dan membutuhkan IP/image eksplisit; stop production mempertahankan volume PKI dan tidak menghentikan container lain. Gate container dan acceptance device nyata masih pending.
 
 - Simpan `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` hanya pada backend. `.env.example` harus bebas nilai operator; `.env` tidak boleh masuk Git atau bundle browser.
 - Pertahankan companion loopback, validasi origin/body/gambar, satu request aktif, dan error tersanitasi. Jangan menambahkan retry otomatis, job/status/admin endpoint, atau cancel GPU tanpa perubahan desain yang disetujui.

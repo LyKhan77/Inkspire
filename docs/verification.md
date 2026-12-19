@@ -380,3 +380,30 @@ README sekarang memuat langkah langsung melalui `scripts/docker.sh`: init privat
 Fixtures menjalankan Bash dengan Docker/uname palsu pada PATH terisolasi dan temp directory berspasi. Tes membuktikan private mode 0600 dan existing config retained, extra-arg/OS/context/rootless/Desktop rejection, config error tidak membocorkan sentinel, env tidak dieksekusi sebagai shell, root checkout dan project konsisten, ambient Inkspire overrides diabaikan, build/recreate/status sequence, stop tanpa --volumes dan export hanya root.crt. Path macOS /var vs /private/var dinormalisasi pada fixture agar assertion menggunakan physical path yang sama dengan script.
 
 Tidak ada Docker daemon startup, container/listener LAN, env operator, generation GPU nyata, deployment, trust installation, push atau merge pada tugas ini. Regression aplikasi/browser sebelumnya tidak diulang karena helper tidak mengubah source aplikasi/build; hasil lama tetap historis. Gate image/container Linux dan server/device acceptance belum dijalankan.
+
+
+## Docker universal dan hostname `.local` — 20 Desember 2026
+
+Branch `feat/docker-universal`. Implementasi dan spesifikasi ada pada `docs/superpowers/specs/2026-12-20-universal-docker-lan-hostname-design.md` (plan tetap ignored). Perubahan: origin `.local` canonical, `INKSPIRE_BIND_HOST=0.0.0.0` hanya untuk production HTTPS container, Caddy container mode tanpa `bind` host, Compose bridge network dengan hanya `proxy` yang mem-publish HTTPS, helper Bash/PowerShell dengan origin hostname `.local` otomatis dari host, serta pembaruan kontrak/dokumentasi.
+
+Verifikasi dijalankan pada Windows 10.0.26300 dengan Node `v26.15.0` (di luar requirement `node >=24 <25` proyek; hasil ini bukan pengganti gate Node 24 pada macOS/Linux), Windows PowerShell 5.1/PowerShell 7, Git Bash, dan Docker CLI/Compose yang dapat memvalidasi config. Daemon Docker Desktop tidak aktif; Caddy tidak terpasang. Tidak ada generation MaPic nyata, perubahan trust store, firewall, atau startup Docker daemon.
+
+| Pemeriksaan | Hasil aktual |
+| --- | --- |
+| `rtk npm run typecheck` | Client/server/tests exit 0 |
+| `rtk npm test` | Exit 0 — 20 files, 149 tests lulus (~5,6 detik), termasuk origin `.local`, bind host, renderer/CLI container mode, helper Bash, dan helper PowerShell |
+| `rtk npm run build` | Exit 0; warning chunk besar/ineffective dynamic import existing. Build Windows menulis ulang notice platform-specific di `public/notices`; working tree `public/` dipulihkan ke HEAD setelah run (tidak ada artefak platform ikut perubahan) |
+| `bash -n scripts/docker.sh`; `bash scripts/docker.sh help` | Exit 0; script dinormalisasi LF dan `.gitattributes` menetapkan `*.sh text eol=lf` |
+| `tests/docker-script.test.ts` | Lulus dalam suite penuh; fixture fake Docker membuktikan init origin `.local` otomatis (termasuk deteksi `scutil` macOS), origin kosong untuk label invalid, existing config retained, macOS/Docker Desktop/rootless/remote context diterima di mode universal, daemon failure sanitized, config failure tidak membocorkan sentinel, env tidak dieksekusi, urutan build/recreate, stop retained, status, export hanya `root.crt` |
+| `tests/docker-script-powershell.test.ts` | 4 lulus memakai Windows PowerShell (`powershell`) hasil deteksi; help, init origin `.local`, argumen invalid, dan urutan Compose |
+| Parser PowerShell | `docker.ps1` lolos parser AST; `powershell.exe -ExecutionPolicy Bypass -File scripts/docker.ps1 help` exit 0 |
+| `docker compose config --quiet` | Exit 0 memakai env fixture sentinel dan `INKSPIRE_ENV_FILE` fixture (tidak membaca `.env.docker` operator) |
+| Resolved Compose (diparse di memori) | Tiga service bridge; hanya `proxy` mem-publish `8443->8443`; `app` tanpa published ports; `lan-config`/`proxy` tanpa `MAPIC_*`; semua non-root/read-only; tidak ada `network_mode: host` |
+| Spec dan Git ignore | Spec baru ditambahkan; plan berada di direktori ignored; `.env.docker`, `dist`, `dist-server`, dan `node_modules` tetap ignored |
+
+### Masih pending
+
+- `npm run test:docker` belum dijalankan karena daemon Docker tidak aktif; gate bridge TLS/CA/mock/stop/CA retention pada container nyata tetap pending.
+- `npm run test:lan` belum dijalankan karena executable Caddy tidak tersedia pada host verifikasi; Caddyfile container mode hanya diverifikasi lewat renderer/CLI unit tests dan tidak dijalankan dengan Caddy nyata.
+- Resolusi mDNS lintas device, trust root CA manual, firewall TCP/UDP 5353, serta acceptance browser LAN nyata belum diuji. Origin `<label>.local` bergantung pada responder mDNS OS; fallback origin IPv4 privat tetap tersedia.
+- E2E browser tidak diulang pada putaran ini; source frontend tidak diubah, sedangkan perubahan backend dicakup unit/HTTP suite.

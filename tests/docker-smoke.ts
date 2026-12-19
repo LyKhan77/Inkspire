@@ -16,8 +16,6 @@ const run = promisify(execFile);
 const root = resolve('.');
 const ip = process.env.INKSPIRE_DOCKER_TEST_IP ?? '';
 const image = process.env.INKSPIRE_DOCKER_TEST_IMAGE ?? '';
-assert.equal(process.platform, 'linux', 'Docker LAN gate requires native Linux');
-assert(!process.env.DOCKER_HOST, 'Unset DOCKER_HOST overrides before the native host-network gate');
 assert(image && !/[\r\n]/.test(image), 'Set INKSPIRE_DOCKER_TEST_IMAGE to the built image');
 readConfig({ INKSPIRE_PUBLIC_ORIGIN: `https://${ip}:8443` });
 assert(Object.values(networkInterfaces()).flat().some(item => item?.address === ip && !item.internal),
@@ -28,13 +26,9 @@ async function docker(args: string[], env: NodeJS.ProcessEnv = process.env) {
   catch { throw new Error('Docker fixture command failed; inspect only this test project with sanitized logs'); }
 }
 
-const endpoint = JSON.parse((await docker(['context', 'inspect', '--format', '{{json .Endpoints.docker.Host}}'])).trim()) as string;
-assert(endpoint.startsWith('unix://'), 'Remote Docker contexts are not accepted by this host-network fixture');
 const platform = JSON.parse(await docker(['info', '--format', '{{json .}}'])) as {
   OSType: string; OperatingSystem: string; SecurityOptions?: string[] };
-assert.equal(platform.OSType, 'linux');
-assert(!platform.OperatingSystem.includes('Docker Desktop'), 'Docker Desktop is not a native Linux gate');
-assert(!platform.SecurityOptions?.some(item => item.includes('rootless')), 'Rootless networking needs a separate review');
+assert.equal(platform.OSType, 'linux', 'Inkspire containers are Linux containers');
 
 async function freePort(host: string): Promise<number> {
   const server = createServer();
@@ -66,12 +60,13 @@ const compose = (args: string[]) => docker(['compose', '--project-directory', ro
 try {
   mock = await startMock();
   const appPort = await freePort('127.0.0.1');
-  let proxyPort = await freePort(ip);
-  while (proxyPort === appPort) proxyPort = await freePort(ip);
+  let proxyPort = await freePort('0.0.0.0');
+  while (proxyPort === appPort) proxyPort = await freePort('0.0.0.0');
   const origin = `https://${ip}:${proxyPort}`;
   Object.assign(fixtureEnv, { INKSPIRE_IMAGE: image, INKSPIRE_PORT: String(appPort),
-    INKSPIRE_PUBLIC_ORIGIN: origin, MAPIC_BASE_URL: mock.origin, MAPIC_SERVICE_TOKEN: TEST_TOKEN });
-  await writeFile(file, `INKSPIRE_IMAGE=${image}\nINKSPIRE_PORT=${appPort}\nINKSPIRE_PUBLIC_ORIGIN=${origin}\nMAPIC_BASE_URL=${mock.origin}\nMAPIC_SERVICE_TOKEN=${TEST_TOKEN}\n`, { mode: 0o600 });
+    INKSPIRE_HTTPS_PORT: String(proxyPort), INKSPIRE_PUBLIC_ORIGIN: origin,
+    MAPIC_BASE_URL: mock.origin, MAPIC_SERVICE_TOKEN: TEST_TOKEN });
+  await writeFile(file, `INKSPIRE_IMAGE=${image}\nINKSPIRE_PORT=${appPort}\nINKSPIRE_HTTPS_PORT=${proxyPort}\nINKSPIRE_PUBLIC_ORIGIN=${origin}\nMAPIC_BASE_URL=${mock.origin}\nMAPIC_SERVICE_TOKEN=${TEST_TOKEN}\n`, { mode: 0o600 });
   await compose(['config', '--quiet']);
   console.log(`Docker fixture project: ${project}`);
   attempted = true;
@@ -176,7 +171,7 @@ try {
     assert.equal(ca, savedCA);
     assert.equal((await send('GET', '/')).status, 200);
   });
-  console.log('PASS: Linux Docker TLS, guards, mock T2I/I2I, slot, retained CA and stop');
+  console.log('PASS: Docker bridge TLS, guards, mock T2I/I2I, slot, retained CA and stop');
 } finally {
   let cleaned = !attempted;
   try {

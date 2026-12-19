@@ -6,7 +6,7 @@ Cakupan otomatis dan cakupan manual dipisah. Otomatis pada loopback dengan execu
 
 ## Packaging Docker server
 
-Untuk server Linux, [mode Docker](docker-deployment.md) memakai canonical origin, validator interface dan renderer Caddy yang sama. Companion tetap loopback karena ketiga service memakai host networking native. Compose menyediakan image production, config writer sekali jalan dan proxy resmi; token MaPic hanya pada `app`. PKI berada pada named volume retained, bukan folder development host. Trust device tetap manual dan draft tetap per origin browser. Gate container Linux serta acceptance server/device belum selesai.
+Untuk semua OS, [mode Docker](docker-deployment.md) memakai canonical origin dan renderer Caddy yang sama dengan bridge network. Companion bind `0.0.0.0` hanya di dalam jaringan internal container pada production HTTPS dan tidak dipublikasikan; `proxy` Caddy mem-publish satu port HTTPS. Quickstart Docker mengisi origin hostname `.local` otomatis dari host, sedangkan mode host `lan:serve` tetap memakai IPv4 privat eksplisit. Compose menyediakan image production, config writer sekali jalan, dan proxy resmi; token MaPic hanya pada `app`. PKI berada pada named volume retained. Trust device tetap manual dan draft tetap per origin browser. Gate container serta acceptance server/device belum selesai.
 
 ## Konfigurasi host
 
@@ -19,7 +19,7 @@ INKSPIRE_PORT=4173
 INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:8443
 ```
 
-`INKSPIRE_PUBLIC_ORIGIN` hanya menerima HTTPS dengan IPv4 privat RFC 1918 bentuk canonical dan port eksplisit `1024..65535`. Hostname, IPv6, alamat publik, HTTP, credential, query/fragment, dan path selain `/` ditolak. Kosongkan variable tersebut untuk kembali ke localhost. LAN hanya untuk mode production; `npm run dev` bersama LAN origin gagal saat startup.
+`INKSPIRE_PUBLIC_ORIGIN` menerima HTTPS dengan IPv4 privat RFC 1918 bentuk canonical atau hostname lowercase `.local` (label DNS valid), selalu dengan port eksplisit `1024..65535`. IPv6, alamat publik, HTTP, credential, query/fragment, path selain `/`, dan bentuk noncanonical ditolak. Hostname `.local` memerlukan resolusi mDNS OS dan, untuk Caddy, mode container Docker; mode host `lan:config`/`lan:serve` tetap membutuhkan IPv4 privat eksplisit. Kosongkan variable tersebut untuk kembali ke localhost. LAN hanya untuk mode production; `npm run dev` bersama LAN origin gagal saat startup.
 
 Pertahankan konfigurasi MaPic hanya pada backend. Jangan membagikan `.env` atau private key. Untuk tes acceptance, arahkan backend ke mock milik harness, bukan layanan GPU nyata.
 
@@ -61,9 +61,9 @@ Semua device berbagi satu slot generation pada companion. Request kedua mendapat
 
 IP tidak terpasang: pilih interface aktif dan perbarui origin. Device tidak menjangkau host: periksa Wi-Fi yang sama, guest/client isolation, serta izin firewall TCP untuk port HTTPS tersebut. Certificate warning: pastikan root CA yang tepat dipercaya oleh browser device dan sertifikat cocok dengan IP origin.
 
-LAN origin tidak dipakai bersama `npm run dev`; kosongkan variable tersebut untuk development localhost. Ganti konfigurasi dengan stop/start kedua proses dan regenerate Caddyfile. Tidak ada wildcard/HTTP fallback.
+LAN origin tidak dipakai bersama `npm run dev`; kosongkan variable tersebut untuk development localhost. Ganti konfigurasi dengan stop/start kedua proses dan regenerate Caddyfile. Tidak ada wildcard/HTTP fallback. Untuk hostname `.local` di Docker: jika device LAN tidak dapat me-resolve-nya (mDNS UDP 5353 diblokir atau Linux tanpa Avahi/`systemd-resolved` mDNS), gunakan origin IPv4 privat eksplisit.
 
-Untuk rollback, stop proxy dan companion LAN, kosongkan `INKSPIRE_PUBLIC_ORIGIN`, lalu jalankan companion localhost. Draft lama tetap ada. Jangan menghapus storage PKI untuk troubleshooting biasa karena penggantian CA memerlukan trust ulang. Cabut trust device manual bila LAN dihentikan permanen.
+Untuk rollback, stop proxy dan companion LAN (atau `down` Docker), kosongkan `INKSPIRE_PUBLIC_ORIGIN`, lalu jalankan companion localhost. Draft lama tetap ada. Jangan menghapus storage PKI untuk troubleshooting biasa karena penggantian CA memerlukan trust ulang. Cabut trust device manual bila LAN dihentikan permanen.
 
 ## Acceptance terisolasi untuk sign-off device
 

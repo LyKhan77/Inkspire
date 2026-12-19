@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { chmod, copyFile, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -7,7 +8,13 @@ import { describe, expect, it } from 'vitest';
 
 const run = promisify(execFile);
 const source = resolve('scripts/docker.sh');
+const templateSource = resolve('deploy/docker.env.example');
 const sentinel = 'docker-script-test-only-SENTINEL';
+const windows = process.platform === 'win32';
+const bash = windows
+  ? [join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git', 'bin', 'bash.exe'), 'bash'].find(path => existsSync(path))!
+  : '/bin/bash';
+
 interface Call { args: string[]; envFile?: string; origin?: string; image?: string }
 interface Result { code: number; stdout: string; stderr: string }
 
@@ -21,27 +28,31 @@ async function fixture(action: (root: string, invoke: (args: string[], extra?: N
   await mkdir(join(root, 'deploy'));
   try {
     await copyFile(source, join(root, 'scripts/docker.sh'));
-    await copyFile(resolve('deploy/docker.env.example'), join(root, 'deploy/docker.env.example'));
+    await copyFile(templateSource, join(root, 'deploy/docker.env.example'));
     await writeFile(join(root, 'compose.yaml'), 'name: inkspire\n');
     await writeFile(join(bin, 'uname'), '#!/bin/bash\nprintf "%s\\n" "${INKSPIRE_TEST_OS:-Linux}"\n');
+    await writeFile(join(bin, 'hostname'), '#!/bin/bash\nprintf "%s\\n" "${INKSPIRE_TEST_HOSTNAME:-Test-Host}"\n');
+    await writeFile(join(bin, 'scutil'), '#!/bin/bash\nprintf "%s\\n" "${INKSPIRE_TEST_LOCAL_HOSTNAME:-${INKSPIRE_TEST_HOSTNAME:-Test-Host}}"\n');
     const fakeDocker = [
       '#!/usr/bin/env node',
       "const fs = require('node:fs');",
       'const args = process.argv.slice(2);',
       "fs.appendFileSync(process.env.INKSPIRE_TEST_LOG, JSON.stringify({ args, envFile: process.env.INKSPIRE_ENV_FILE, origin: process.env.INKSPIRE_PUBLIC_ORIGIN, image: process.env.INKSPIRE_IMAGE }) + '\\n');",
-      "if (args[0] === 'context') console.log(process.env.INKSPIRE_TEST_ENDPOINT || 'unix:///fixture.sock');",
+      "if (args[0] === 'info' && process.env.INKSPIRE_TEST_INFO_FAIL === '1') process.exit(1);",
       "else if (args[0] === 'info') console.log(process.env.INKSPIRE_TEST_INFO || 'linux|Fixture Engine|[]');",
       "else if (args.includes('config') && process.env.INKSPIRE_TEST_BAD_CONFIG === '1') { console.error('" + sentinel + "'); process.exit(1); }",
     ].join('\n') + '\n';
     await writeFile(join(bin, 'docker'), fakeDocker);
-    await chmod(join(bin, 'uname'), 0o755);
-    await chmod(join(bin, 'docker'), 0o755);
+    for (const file of ['uname', 'hostname', 'scutil', 'docker']) await chmod(join(bin, file), 0o755);
+    const testPath = [
+      bin, dirname(process.execPath),
+      ...(windows ? [join(process.env.SystemRoot ?? 'C:\\Windows', 'System32'), 'C:\\Program Files\\Git\\usr\\bin', 'C:\\Program Files\\Git\\bin'] : ['/usr/bin', '/bin']),
+    ].join(windows ? ';' : ':');
     const invoke = async (args: string[], extra: NodeJS.ProcessEnv = {}): Promise<Result> => {
       try {
-        const result = await run('/bin/bash', [join(root, 'scripts/docker.sh'), ...args], {
+        const result = await run(bash, [join(root, 'scripts/docker.sh'), ...args], {
           cwd: tmpdir(), timeout: 10000, env: {
-            PATH: [bin, dirname(process.execPath), '/usr/bin', '/bin'].join(':'),
-            INKSPIRE_TEST_LOG: log, ...extra,
+            PATH: testPath, INKSPIRE_TEST_LOG: log, ...extra,
           },
         });
         return { code: 0, ...result };
@@ -60,13 +71,13 @@ async function fixture(action: (root: string, invoke: (args: string[], extra?: N
 
 async function configured(root: string) {
   await writeFile(join(root, '.env.docker'),
-    "INKSPIRE_PUBLIC_ORIGIN=https://192.168.50.20:8443\nMAPIC_SERVICE_TOKEN='" + sentinel + "'\n", { mode: 0o600 });
+    "INKSPIRE_HTTPS_PORT=8443\nINKSPIRE_PUBLIC_ORIGIN=https://192.168.50.20:8443\nMAPIC_SERVICE_TOKEN='" + sentinel + "'\n", { mode: 0o600 });
 }
 function operations(calls: Call[]) {
   return calls.filter(call => call.args[0] === 'compose' && call.args[1] !== 'version');
 }
 
-describe('Docker quickstart shell helper', () => {
+describe('Docker helper for Bash hosts', () => {
   it('defaults to help without file creation or Docker calls', async () => {
     await fixture(async (root, invoke, calls) => {
       const result = await invoke([]);
@@ -76,11 +87,27 @@ describe('Docker quickstart shell helper', () => {
       expect(await calls()).toEqual([]);
     });
   });
-  it('initializes a private file from a different cwd with spaces in its path', async () => {
+  it('initializes a private file with an automatic .local origin from another cwd', async () => {
     await fixture(async (root, invoke, calls) => {
       expect((await invoke(['init'])).code).toBe(0);
-      expect(await readFile(join(root, '.env.docker'), 'utf8')).toBe(await readFile(join(root, 'deploy/docker.env.example'), 'utf8'));
-      expect((await stat(join(root, '.env.docker'))).mode & 0o777).toBe(0o600);
+      const text = (await readFile(join(root, '.env.docker'), 'utf8')).replaceAll('\r\n', '\n');
+      expect(text).toContain('INKSPIRE_PUBLIC_ORIGIN=https://test-host.local:8443\n');
+      expect(text).toContain('INKSPIRE_HTTPS_PORT=8443\n');
+      if (!windows) expect((await stat(join(root, '.env.docker'))).mode & 0o777).toBe(0o600);
+      expect(await calls()).toEqual([]);
+    });
+  });
+  it('initializes using macOS LocalHostName detection when available', async () => {
+    await fixture(async (root, invoke, calls) => {
+      expect((await invoke(['init'], { INKSPIRE_TEST_OS: 'Darwin', INKSPIRE_TEST_LOCAL_HOSTNAME: 'MacBook-Pro' })).code).toBe(0);
+      expect(await readFile(join(root, '.env.docker'), 'utf8')).toContain('INKSPIRE_PUBLIC_ORIGIN=https://macbook-pro.local:8443\n');
+      expect(await calls()).toEqual([]);
+    });
+  });
+  it('leaves the origin empty when the host name is not a valid DNS label', async () => {
+    await fixture(async (root, invoke, calls) => {
+      expect((await invoke(['init'], { INKSPIRE_TEST_LOCAL_HOSTNAME: 'bad_host' })).code).toBe(0);
+      expect((await readFile(join(root, '.env.docker'), 'utf8')).replaceAll('\r\n', '\n')).toContain('INKSPIRE_PUBLIC_ORIGIN=\n');
       expect(await calls()).toEqual([]);
     });
   });
@@ -109,24 +136,26 @@ describe('Docker quickstart shell helper', () => {
       expect(await calls()).toEqual([]);
     });
   });
-  it('rejects macOS before contacting Docker', async () => {
-    await fixture(async (root, invoke, calls) => {
-      await configured(root);
-      const result = await invoke(['up'], { INKSPIRE_TEST_OS: 'Darwin' });
-      expect(result.code).toBe(1);
-      expect(result.stderr).toContain('Linux');
-      expect(await calls()).toEqual([]);
-    });
-  });
   it.each([
-    ['remote context', { INKSPIRE_TEST_ENDPOINT: 'ssh://fixture' }],
+    ['macOS', { INKSPIRE_TEST_OS: 'Darwin' }],
     ['Docker Desktop', { INKSPIRE_TEST_INFO: 'linux|Docker Desktop|[]' }],
     ['rootless daemon', { INKSPIRE_TEST_INFO: 'linux|Fixture Engine|["name=rootless"]' }],
-    ['endpoint override', { DOCKER_HOST: 'tcp://fixture:2375' }],
-  ])('rejects %s before Compose operations', async (_label, extra) => {
+    ['remote context', { DOCKER_HOST: 'tcp://fixture:2375' }],
+  ])('accepts %s in universal mode', async (_label, extra) => {
     await fixture(async (root, invoke, calls) => {
       await configured(root);
-      expect((await invoke(['up'], extra)).code).toBe(1);
+      expect((await invoke(['up'], extra)).code).toBe(0);
+      expect(operations(await calls()).map(call => call.args.slice(9))).toEqual([
+        ['config', '--quiet'], ['build', 'lan-config'], ['up', '-d', '--force-recreate'], ['ps', '--all'],
+      ]);
+    });
+  });
+  it('reports an unreachable daemon without building or starting', async () => {
+    await fixture(async (root, invoke, calls) => {
+      await configured(root);
+      const result = await invoke(['up'], { INKSPIRE_TEST_INFO_FAIL: '1' });
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain('Docker daemon tidak dapat diakses.');
       expect(operations(await calls())).toEqual([]);
     });
   });
@@ -149,6 +178,7 @@ describe('Docker quickstart shell helper', () => {
       await writeFile(join(root, '.env.docker'), 'EXECUTE_ME=$(touch "' + marker + '")\n', { flag: 'a' });
       const result = await invoke(['up'], {
         INKSPIRE_ENV_FILE: '/not-this-file', INKSPIRE_PUBLIC_ORIGIN: 'https://wrong.example', INKSPIRE_IMAGE: 'wrong-image',
+        INKSPIRE_HTTPS_PORT: '9443',
       });
       expect(result.code).toBe(0);
       await expect(stat(marker)).rejects.toMatchObject({ code: 'ENOENT' });
@@ -157,10 +187,11 @@ describe('Docker quickstart shell helper', () => {
       expect(actual.map(call => call.args.slice(9))).toEqual([
         ['config', '--quiet'], ['build', 'lan-config'], ['up', '-d', '--force-recreate'], ['ps', '--all'],
       ]);
+      const rootArg = root.replaceAll('\\', '/');
       for (const call of actual) {
-        expect(call.args.slice(0, 9)).toEqual(['compose', '--project-directory', root,
-          '--project-name', 'inkspire', '--env-file', join(root, '.env.docker'), '--file', join(root, 'compose.yaml')]);
-        expect(call.envFile).toBe(join(root, '.env.docker'));
+        expect(call.args.slice(0, 9)).toEqual(['compose', '--project-directory', rootArg,
+          '--project-name', 'inkspire', '--env-file', `${rootArg}/.env.docker`, '--file', `${rootArg}/compose.yaml`]);
+        expect(call.envFile).toBe(`${rootArg}/.env.docker`);
         expect(call.origin).toBeUndefined();
         expect(call.image).toBeUndefined();
       }
@@ -187,8 +218,9 @@ describe('Docker quickstart shell helper', () => {
       await configured(root);
       expect((await invoke(['export-ca'])).code).toBe(0);
       const actual = operations(await calls());
+      const rootArg = root.replaceAll('\\', '/');
       expect(actual.map(call => call.args.slice(9))).toEqual([['config', '--quiet'],
-        ['cp', 'proxy:/app/.inkspire-lan/data/pki/authorities/local/root.crt', join(root, 'inkspire-lan-root.crt')]]);
+        ['cp', 'proxy:/app/.inkspire-lan/data/pki/authorities/local/root.crt', `${rootArg}/inkspire-lan-root.crt`]]);
       expect(actual.some(call => call.args.some(arg => arg.includes('.key')))).toBe(false);
     });
   });

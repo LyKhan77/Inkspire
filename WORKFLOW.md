@@ -29,7 +29,7 @@ Jika `.env` belum ada, salin [.env.example](.env.example) menjadi `.env`. Pertah
 | Variable | Pengisian |
 | --- | --- |
 | `INKSPIRE_PORT` | Port lokal, default `4173` |
-| `INKSPIRE_PUBLIC_ORIGIN` | Opsional, HTTPS LAN production seperti `https://192.168.1.20:8443`; kosong berarti localhost |
+| `INKSPIRE_PUBLIC_ORIGIN` | Opsional, HTTPS LAN production seperti `https://192.168.1.20:8443` atau `https://nama-host.local:8443`; kosong berarti localhost |
 | `MAPIC_BASE_URL` | URL backend MaPic HTTP/HTTPS |
 | `MAPIC_SERVICE_TOKEN` | Nilai token service yang sama dengan backend MaPic aktif, tanpa prefix `Bearer` |
 
@@ -41,7 +41,7 @@ Canvas, draft, import/save, dan export tetap dapat digunakan ketika konfigurasi 
 
 ### Akses LAN opsional
 
-Untuk device lain pada LAN yang sama, isi `INKSPIRE_PUBLIC_ORIGIN` dengan HTTPS dan IPv4 privat host, dan pastikan executable `caddy` ada pada PATH. Persiapkan build dan konfigurasi lebih dulu pada satu terminal:
+Untuk device lain pada LAN yang sama pada mode host, isi `INKSPIRE_PUBLIC_ORIGIN` dengan HTTPS dan IPv4 privat host (origin hostname `.local` memerlukan mode container Docker), dan pastikan executable `caddy` ada pada PATH. Persiapkan build dan konfigurasi lebih dulu pada satu terminal:
 
 ```sh
 npm run build
@@ -62,9 +62,21 @@ Tanpa companion di terminal 1, Caddy tidak memiliki upstream dan aplikasi menjaw
 
 ## Server Docker LAN
 
-Deployment server memakai [panduan Docker LAN](docs/docker-deployment.md). Targetnya Docker Engine Linux native dengan Compose, satu IPv4 privat eksplisit, dan MaPic yang reachable dari host. Salin `deploy/docker.env.example` ke `.env.docker` pada server; env ini runtime-only dan hanya `app` menerima kredensial.
+Deployment Docker memakai [panduan Docker LAN](docs/docker-deployment.md) dan berjalan di Linux, macOS, dan Windows dengan Docker Engine, Docker Desktop, atau rootless. Compose memakai bridge network; hanya `proxy` yang mem-publish port HTTPS, sedangkan `app` tidak dipublikasikan. Konfigurasi runtime `.env.docker` hanya memberi kredensial MaPic ke `app`.
 
-Quickstart menggunakan `./scripts/docker.sh init`, edit `.env.docker`, lalu `./scripts/docker.sh up`. Helper memvalidasi Docker native/context, membangun image dan recreate semua service pada project `inkspire`. `status`, `down`, `export-ca` dan `help` memakai script yang sama. Init mempertahankan file existing dan membuat file baru mode 0600; stop mempertahankan volume. Trust device manual. Environment tidak di-source/eval dan konfigurasi diambil dari file checkout ini, bukan override Inkspire pada shell. Command Compose manual berikut tetap tersedia:
+Quickstart:
+
+```sh
+./scripts/docker.sh init       # Linux/macOS Bash
+./scripts/docker.sh up
+```
+
+```powershell
+.\scripts\docker.ps1 init      # Windows PowerShell
+.\scripts\docker.ps1 up
+```
+
+`init` membuat `.env.docker` private (mode 0600 pada POSIX), mempertahankan file existing, dan mengisi `INKSPIRE_PUBLIC_ORIGIN` dengan hostname `.local` otomatis dari host (`https://<label>.local:8443`). Isi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN`; jika mDNS hostname tidak resolve di device LAN, isi origin IPv4 privat eksplisit dan sesuaikan `INKSPIRE_HTTPS_PORT`. `status`, `down`, `export-ca`, dan `help` memakai script yang sama. Environment tidak di-source/eval dan konfigurasi diambil dari checkout ini, bukan override Inkspire pada shell. Command Compose manual tetap tersedia:
 
 ```sh
 docker compose -p inkspire --env-file .env.docker config --quiet
@@ -75,7 +87,7 @@ docker compose -p inkspire --env-file .env.docker ps --all
 
 Verifikasi `lan-config` exit 0, `app` healthy, dan HTTPS dengan CA/hostname validation. Trust CA device tetap manual. Update environment membutuhkan recreate seluruh service, termasuk penulis config; restart saja tidak cukup. Stop dengan `docker compose -p inkspire --env-file .env.docker down` tanpa `--volumes` agar CA retained. Draft dipindahkan antarorigin melalui export/import `.excalidraw`.
 
-`npm run test:docker` opt-in pada Linux dengan `INKSPIRE_DOCKER_TEST_IP` dan `INKSPIRE_DOCKER_TEST_IMAGE` eksplisit. Harness memakai env fixture, project/volume unik dan mock MaPic; tidak memakai GPU nyata atau env operator. Gate container Linux dan acceptance server/device masih pending. Production host tidak membutuhkan npm/Node host.
+`npm run test:docker` opt-in dengan `INKSPIRE_DOCKER_TEST_IP` dan `INKSPIRE_DOCKER_TEST_IMAGE` eksplisit; harness memakai env fixture, project/volume unik, dan mock MaPic tanpa GPU nyata atau env operator. Gate container dan acceptance server/device masih pending. Production host tidak membutuhkan npm/Node host.
 
 ## Alur workspace
 

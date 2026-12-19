@@ -14,12 +14,21 @@ test('default localhost and canonical private HTTPS origins', () => {
   }
   expect(readConfig({ INKSPIRE_PUBLIC_ORIGIN: 'https://192.168.1.20:8443/' }).origin)
     .toBe('https://192.168.1.20:8443');
+  for (const host of ['inkspire.local', 'host-1.local', 'a.b.local']) {
+    expect(readPublicOrigin(`https://${host}:8443/`)).toBe(`https://${host}:8443`);
+  }
 });
 
 test('reject non-LAN origins and noncanonical authorities without echoing input', () => {
   const values = [
     'http://192.168.1.20:8443', 'https://localhost:8443', 'https://127.0.0.1:8443',
     'https://0.0.0.0:8443', 'https://8.8.8.8:8443', 'https://172.15.1.1:8443',
+    'https://Inkspire.local:8443', 'https://foo..local:8443', 'https://-foo.local:8443',
+    'https://foo-.local:8443', 'https://foo_bar.local:8443', 'https://foo.local.:8443',
+    'https://foo.local', 'https://foo.local:1023', 'https://foo.local:443',
+    'https://local:8443', 'https://localhost:8443', 'https://foo.home.arpa:8443',
+    'https://foo.local:8443/path', 'https://user:SECRET@foo.local:8443',
+    'https://foo.local:8443?q=SECRET', 'https://foo.local:8443#SECRET',
     'https://172.32.1.1:8443', 'https://[::1]:8443', 'https://example.com:8443',
     'https://192.168.1.20', 'https://192.168.1.20:443', 'https://192.168.1.20:65536',
     'https://192.168.1.20:1023', 'https://192.168.1.20:08443',
@@ -35,6 +44,8 @@ test('reject non-LAN origins and noncanonical authorities without echoing input'
 
 test('LAN origin is production only', () => {
   expect(() => readConfig({ INKSPIRE_PUBLIC_ORIGIN: 'https://192.168.1.20:8443' }, true))
+    .toThrow('Akses LAN membutuhkan mode production.');
+  expect(() => readConfig({ INKSPIRE_PUBLIC_ORIGIN: 'https://inkspire.local:8443' }, true))
     .toThrow('Akses LAN membutuhkan mode production.');
   expect(readConfig({}, true).mode).toBe('development');
   expect(readConfig({}, true).origin).toBe('http://127.0.0.1:4173');

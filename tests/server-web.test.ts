@@ -4,7 +4,7 @@ import type { AppConfig } from '../server/config';
 import { request } from 'node:http';
 const handles: Awaited<ReturnType<typeof startApp>>[] = [];
 afterEach(async () => { await Promise.all(handles.splice(0).map(app => app.close())); });
-const config: AppConfig = { port: 0, origin: 'http://127.0.0.1:0', mode: 'production', mapicBaseURL: null, mapicServiceToken: null, generationTimeoutMs: 3_660_000 };
+const config: AppConfig = { port: 0, origin: 'http://127.0.0.1:0', bindHost: '127.0.0.1', mode: 'production', mapicBaseURL: null, mapicServiceToken: null, generationTimeoutMs: 3_660_000 };
 test('bind loopback, unknown API stays JSON without MaPic', async () => {
   const app = await startApp(config); handles.push(app);
   expect(app.server.address()).toMatchObject({ address: '127.0.0.1' });

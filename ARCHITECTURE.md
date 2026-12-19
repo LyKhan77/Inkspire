@@ -27,7 +27,7 @@ flowchart LR
     Companion -->|JSON tersanitasi| Browser
 ```
 
-Companion bind hanya ke `127.0.0.1`, dengan port default `4173`. Browser dan API Inkspire memakai satu origin. Pengguna lain menjalankan companion pada perangkatnya sendiri; implementasi ini belum menyediakan layanan web publik dengan akun pengguna.
+Companion default bind ke `127.0.0.1` dengan port default `4173`; container `app` dapat bind `0.0.0.0` di dalam bridge network hanya pada production dengan origin HTTPS agar dapat dijangkau proxy, tanpa port yang dipublikasikan ke host. Browser dan API Inkspire memakai satu origin. Pengguna lain menjalankan companion pada perangkatnya sendiri; implementasi ini belum menyediakan layanan web publik dengan akun pengguna.
 
 Mode LAN opsional menambah satu proxy HTTPS di depan companion tanpa mengubahnya:
 
@@ -38,7 +38,7 @@ flowchart LR
     N --> F[Frontend dari dist]
 ```
 
-`INKSPIRE_PUBLIC_ORIGIN` kosong berarti default localhost. Saat diisi, origin tersebut menjadi canonical origin tunggal: companion tetap bind loopback, Guard Host/Origin memakai origin itu, dan Caddy meneruskan Host serta Origin browser apa adanya ke upstream. Admin API Caddy dimatikan, auto-HTTPS redirect dimatikan, dan hanya IP LAN eksplisit yang di-bind; tidak ada wildcard, alias localhost, atau listener tambahan. Config dan PKI lokal tinggal pada `.inkspire-lan/` yang dikecualikan dari Git, di luar `dist`/`public`, dengan folder `0700` dan file `0600` pada POSIX. Child Caddy menerima environment whitelist tanpa `MAPIC_BASE_URL` maupun `MAPIC_SERVICE_TOKEN`.
+`INKSPIRE_PUBLIC_ORIGIN` kosong berarti default localhost. Saat diisi, origin tersebut menjadi canonical origin tunggal dan menerima HTTPS dengan IPv4 privat RFC 1918 atau hostname lowercase `.local` serta port eksplisit `1024..65535`. Guard Host/Origin memakai origin itu, dan Caddy meneruskan Host serta Origin browser apa adanya ke upstream. Admin API Caddy dimatikan, auto-HTTPS redirect dimatikan, dan mode host hanya mem-bind IP LAN eksplisit; mode container tidak menulis `bind` dan hanya dapat dijangkau melalui port published `proxy`. Tidak ada alias localhost atau listener tambahan. Config dan PKI lokal tinggal pada `.inkspire-lan/` yang dikecualikan dari Git, di luar `dist`/`public`, dengan folder `0700` dan file `0600` pada POSIX. Child Caddy menerima environment whitelist tanpa `MAPIC_BASE_URL` maupun `MAPIC_SERVICE_TOKEN`.
 
 MaPic merupakan layanan terpisah yang dapat diakses melalui jaringan. Token service hanya berada di environment companion. Browser tidak menerima token atau menentukan URL downstream melalui request.
 
@@ -46,13 +46,13 @@ MaPic merupakan layanan terpisah yang dapat diakses melalui jaringan. Token serv
 
 Packaging server memakai `Dockerfile` multi-stage Node 24 Linux: frontend dan companion dibangun dari lockfile, dependency production dipasang pada ABI yang sama, lalu seluruh `dist-server` termasuk modul kontrak bersama disalin ke runtime non-root. `.dockerignore` membatasi context ke build inputs; environment, PKI, temp dan workspace pribadi tidak masuk image.
 
-`compose.yaml` menjalankan tiga service dengan host networking native Linux: `lan-config` menulis konfigurasi sekali jalan menggunakan validator/renderer LAN existing, `app` tetap bind loopback dan menyajikan frontend/API, serta `proxy` memakai image Caddy resmi pada satu IP/port HTTPS eksplisit. Proxy menunggu config selesai dan companion healthy. Proses non-root memakai filesystem read-only, tmpfs sementara dan capability drop; namespace network berbagi stack host.
+`compose.yaml` menjalankan tiga service pada bridge network default yang portabel untuk Linux, macOS, dan Windows (Docker Engine, Docker Desktop, maupun rootless): `lan-config` menulis Caddyfile sekali jalan dalam mode container dengan upstream `app:<INKSPIRE_PORT>`, `app` bind `0.0.0.0` di jaringan internal dan tidak memiliki port published, serta `proxy` memakai image Caddy resmi dan mem-publish satu port HTTPS. Proxy menunggu config selesai dan companion healthy. Proses non-root memakai filesystem read-only, tmpfs sementara, dan capability drop; host networking tidak dipakai.
 
 `.env.docker` hanya menjadi runtime env file `app`. Penulis config menerima port/origin saja dan proxy menerima XDG paths saja; token/URL MaPic tidak diteruskan ke keduanya. Volume `lan-state` milik UID/GID 1000 menyimpan Caddyfile/PKI/XDG dan dipertahankan saat stop/recreate. Draft tetap IndexedDB per browser/origin; tidak ada database server atau sync baru.
 
 Healthcheck CLI `server/docker-healthcheck.ts` mengirim HEAD `/` ke loopback dengan Host canonical dan timeout terbatas. Ini memeriksa companion/static serving tanpa endpoint baru atau MaPic call. TLS proxy dan readiness service diperiksa terpisah; internal CA tetap memerlukan trust manual. [Panduan Docker](docs/docker-deployment.md) mencakup transfer, konfigurasi, mock gate Linux dan rollback. Gate container serta acceptance server/device masih pending.
 
-`scripts/docker.sh` adalah wrapper operasi Compose: init file private, validasi platform/context/config, build/recreate, status, stop retained volume dan public CA export. Script menentukan root dari lokasinya, memakai project `inkspire` secara konsisten dan tidak mengevaluasi file environment sebagai shell. Kontrak API, binding, persistence dan credential ownership tetap mengikuti Compose existing.
+`scripts/docker.sh` (Bash untuk Linux/macOS) dan `scripts/docker.ps1` (PowerShell untuk Windows) adalah wrapper operasi Compose: init file private dengan origin hostname `.local` otomatis dari host lokal, validasi config, build/recreate, status, stop retained volume, dan public CA export. Script menentukan root dari lokasinya, memakai project `inkspire` secara konsisten, dan tidak mengevaluasi file environment sebagai shell. Kontrak API, binding, persistence, dan credential ownership tetap mengikuti Compose existing.
 
 ## Stack dan struktur
 
@@ -116,7 +116,7 @@ Pergantian bahasa dan tema tidak meremount editor. Bahasa `id`/`en` diterapkan p
 
 Draft berisi `schemaVersion`, `workspaceId`, `revision`, `name`, `sceneJSON`, viewport, dan waktu pembaruan. Scene memakai format native Excalidraw dengan aset gambar tertanam. Satu draft aktif disimpan; belum ada daftar banyak workspace atau arsip hasil AI.
 
-Pemisahan storage mengikuti profil browser dan origin, termasuk scheme, hostname, serta port. `localhost:4173` dan `127.0.0.1:4173` memiliki storage berbeda. Origin HTTPS LAN juga punya storage sendiri, sehingga `http://127.0.0.1:4173` dan `https://192.168.1.20:8443` tidak berbagi draft; IP atau port LAN yang berubah membuat origin storage baru lain. Perpindahan kerja dilakukan lewat export/import `.excalidraw`, tanpa migrasi atau sinkronisasi otomatis. Dua pengguna pada profil browser dan origin yang sama memakai draft yang sama. Beberapa tab juga berbagi storage; aplikasi belum menyediakan resolusi konflik antartab.
+Pemisahan storage mengikuti profil browser dan origin, termasuk scheme, hostname, serta port. `localhost:4173` dan `127.0.0.1:4173` memiliki storage berbeda. Origin HTTPS LAN juga punya storage sendiri, sehingga `http://127.0.0.1:4173`, `https://192.168.1.20:8443`, dan `https://nama-host.local:8443` tidak berbagi draft; hostname, IP, atau port LAN yang berubah membuat origin storage baru lain. Perpindahan kerja dilakukan lewat export/import `.excalidraw`, tanpa migrasi atau sinkronisasi otomatis. Dua pengguna pada profil browser dan origin yang sama memakai draft yang sama. Beberapa tab juga berbagi storage; aplikasi belum menyediakan resolusi konflik antartab.
 
 Autosave menggunakan debounce 250 ms dan antrean penulisan serial. Snapshot disalin sebelum dijadwalkan. Epoch pergantian workspace serta revision mencegah penulisan terjadwal lama dan status save lama mengambil alih workspace baru. Status tersimpan baru diberikan setelah transaksi IndexedDB selesai.
 

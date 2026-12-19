@@ -43,27 +43,35 @@ Vite berjalan sebagai middleware pada companion, sehingga canvas, draft, dan API
 
 ## Akses LAN opsional
 
-Device lain pada Wi-Fi/LAN yang sama dapat membuka Inkspire production melalui `https://<IP-LAN-host>:8443`. Companion tetap loopback; Caddy memegang satu listener HTTPS pada IP interface eksplisit dengan CA internal lokal yang trust device dipasang manual. Ikuti [panduan LAN HTTPS](docs/network-access.md) untuk setup, sertifikat, troubleshooting, dan rollback.
+Device lain pada Wi-Fi/LAN yang sama dapat membuka Inkspire production melalui HTTPS. Mode host memakai `https://<IP-LAN-host>:8443` dengan Caddy bind ke IP interface eksplisit; mode [Docker universal](docs/docker-deployment.md) memakai bridge network dan hostname `.local` otomatis. Companion tetap tidak dipublikasikan langsung; Caddy memegang listener HTTPS dengan CA internal lokal yang trust device dipasang manual. Ikuti [panduan LAN HTTPS](docs/network-access.md) untuk setup, sertifikat, troubleshooting, dan rollback.
 
 ## Server Docker LAN
 
-Packaging production tersedia untuk **Docker Engine Linux native** pada LAN MaPic. Compose menjalankan companion loopback, penulis konfigurasi sekali jalan, dan proxy Caddy non-root dengan satu origin HTTPS. Konfigurasi runtime memakai `.env.docker`; token hanya masuk companion. Draft tetap per browser, dan trust CA internal tetap dipasang manual pada device.
+Packaging production tersedia untuk **semua OS** (Linux, macOS, Windows; Docker Engine, Docker Desktop, atau rootless) selama container Linux dapat berjalan. Compose memakai bridge network: companion hanya dapat dijangkau `proxy` di jaringan internal, sedangkan `proxy` Caddy mem-publish satu port HTTPS ke LAN. Konfigurasi runtime memakai `.env.docker`; token MaPic hanya masuk service `app`. Draft tetap per browser, dan trust CA internal tetap dipasang manual pada device.
 
-Ikuti [panduan deployment Docker](docs/docker-deployment.md) untuk transfer source, build, start/stop, sertifikat, dan rollback. Gate container Linux serta acceptance server/device masih pending; hasil tes lokal tidak membuktikan deployment. Development tetap memakai `npm run dev`.
+Ikuti [panduan deployment Docker](docs/docker-deployment.md) untuk transfer source, build, start/stop, sertifikat, hostname, dan rollback. Gate container serta acceptance server/device nyata masih pending; hasil tes lokal tidak membuktikan deployment. Development tetap memakai `npm run dev`.
 
 ### Quickstart Docker
 
-Pada server Linux dengan Bash, Docker Engine dan Compose v2, jalankan dari root proyek:
+Pada Linux/macOS dengan Bash (atau WSL) jalankan:
 
 ```sh
 ./scripts/docker.sh init
-nano .env.docker
+$EDITOR .env.docker
 ./scripts/docker.sh up
 ```
 
-Isi `INKSPIRE_PUBLIC_ORIGIN=https://<IP-LAN-server>:8443`, `MAPIC_BASE_URL`, dan `MAPIC_SERVICE_TOKEN` di editor pilihan Anda. Port HTTP `INKSPIRE_PORT` default `4173` harus berbeda dari port HTTPS. `init` mempertahankan konfigurasi existing; `up` membangun image dan recreate semua service untuk memuat konfigurasi terbaru.
+Pada Windows PowerShell:
 
-Operasi berikut memakai [script yang sama](scripts/docker.sh):
+```powershell
+.\scripts\docker.ps1 init
+notepad .env.docker
+.\scripts\docker.ps1 up
+```
+
+`init` membuat `.env.docker` private dan mendeteksi hostname LAN otomatis menjadi `INKSPIRE_PUBLIC_ORIGIN=https://<nama-host>.local:8443` (port dari `INKSPIRE_HTTPS_PORT`). Isi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` bila perlu. Resolusi `<nama-host>.local` memakai mDNS OS; jika tidak tersedia, isi origin IPv4 privat eksplisit seperti `https://192.168.1.20:8443` dan sesuaikan `INKSPIRE_HTTPS_PORT`. `init` mempertahankan konfigurasi existing; `up` membangun image dan recreate semua service.
+
+Operasi berikut memakai script yang sama (`docker.sh` atau `docker.ps1`):
 
 ```sh
 ./scripts/docker.sh status
@@ -71,7 +79,7 @@ Operasi berikut memakai [script yang sama](scripts/docker.sh):
 ./scripts/docker.sh down
 ```
 
-`export-ca` menghasilkan `inkspire-lan-root.crt`; verifikasi fingerprint dan pasang trust CA secara manual pada device, kemudian buka origin HTTPS yang diisi. `down` mempertahankan volume PKI. Menjalankan `up` kembali dapat memutus request generation aktif; tidak ada replay otomatis. Bantuan: `./scripts/docker.sh help`.
+`export-ca` menghasilkan `inkspire-lan-root.crt`; verifikasi fingerprint dan pasang trust CA secara manual pada device, lalu buka origin HTTPS yang diisi. `down` mempertahankan volume PKI. Menjalankan `up` kembali dapat memutus request generation aktif; tidak ada replay otomatis. Bantuan: `./scripts/docker.sh help` atau `.\scripts\docker.ps1 help`.
 
 ## Konfigurasi MaPic
 

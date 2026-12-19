@@ -7,7 +7,7 @@ const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 async function setup() {
   const mock = await startMock(); cleanup.push(mock.close);
-  const app = await startApp({ port: 0, origin: 'http://127.0.0.1:0', mode: 'production', mapicBaseURL: mock.origin, mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 1000 }); cleanup.push(app.close);
+  const app = await startApp({ port: 0, origin: 'http://127.0.0.1:0', bindHost: '127.0.0.1', mode: 'production', mapicBaseURL: mock.origin, mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 1000 }); cleanup.push(app.close);
   const headers = { Origin: app.origin, 'Content-Type': 'application/json', 'X-Inkspire-Client': '1' };
   return { app, mock, headers };
 }
