@@ -47,13 +47,16 @@ test('container mode renders hostname virtual host without bind and proxies to a
   const ipContainer = renderCaddyfile(config, '/app', { container: true });
   expect(ipContainer).toContain('https://192.168.1.20:8443 {');
   expect(ipContainer).toContain('reverse_proxy app:4193');
+  expect(ipContainer).toContain('default_sni 192.168.1.20');
   expect(ipContainer).not.toMatch(/\bbind\b/u);
+  expect(text).toContain('default_sni inkspire.local');
 });
 
 test('generated storage path stays absolute and outside dist', () => {
   const root = resolve('/tmp/inkspire root');
   const text = renderCaddyfile(config, root);
   expect(text).toContain('"');
+  expect(text).toContain('default_sni 192.168.1.20');
   expect(text).toContain(`storage file_system ${JSON.stringify(resolve(root, '.inkspire-lan', 'data'))}`);
   expect(text).not.toMatch(/\bdist\b/u);
 });

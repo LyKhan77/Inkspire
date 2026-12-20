@@ -32,6 +32,7 @@ services:
       INKSPIRE_PORT: ${INKSPIRE_PORT:-4173}
       INKSPIRE_PUBLIC_ORIGIN: ${INKSPIRE_PUBLIC_ORIGIN:?Set the canonical HTTPS LAN origin}
       INKSPIRE_BIND_HOST: 0.0.0.0
+    extra_hosts: ["host.docker.internal:host-gateway"]
     healthcheck:
       test: ["CMD", "node", "dist-server/server/docker-healthcheck.js", "companion"]
       interval: 10s
@@ -42,6 +43,8 @@ services:
 
   proxy:
     <<: *runtime
+    # The official binary carries cap_net_bind_service=ep; without it in the bounding set, exec fails under cap_drop ALL.
+    cap_add: [NET_BIND_SERVICE]
     image: caddy:2.11.7@sha256:f2a1290d0463aad60660d4ec134943f183ee2a5f6c3eb7bf32dd984f2f020772
     working_dir: /app
     entrypoint: ["caddy"]

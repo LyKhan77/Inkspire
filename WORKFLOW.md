@@ -87,7 +87,7 @@ docker compose -p inkspire --env-file .env.docker ps --all
 
 Verifikasi `lan-config` exit 0, `app` healthy, dan HTTPS dengan CA/hostname validation. Trust CA device tetap manual. Update environment membutuhkan recreate seluruh service, termasuk penulis config; restart saja tidak cukup. Stop dengan `docker compose -p inkspire --env-file .env.docker down` tanpa `--volumes` agar CA retained. Draft dipindahkan antarorigin melalui export/import `.excalidraw`.
 
-`npm run test:docker` opt-in dengan `INKSPIRE_DOCKER_TEST_IP` dan `INKSPIRE_DOCKER_TEST_IMAGE` eksplisit; harness memakai env fixture, project/volume unik, dan mock MaPic tanpa GPU nyata atau env operator. Gate container dan acceptance server/device masih pending. Production host tidak membutuhkan npm/Node host.
+`npm run test:docker` opt-in dengan `INKSPIRE_DOCKER_TEST_IP` dan `INKSPIRE_DOCKER_TEST_IMAGE` eksplisit; harness memakai env fixture, project/volume unik, dan mock MaPic tanpa GPU nyata atau env operator. Gate lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native dan acceptance browser/perangkat LAN nyata masih pending. Production host tidak membutuhkan npm/Node host.
 
 ## Alur workspace
 

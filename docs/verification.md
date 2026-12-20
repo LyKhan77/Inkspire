@@ -407,3 +407,29 @@ Verifikasi dijalankan pada Windows 10.0.26300 dengan Node `v26.15.0` (di luar re
 - `npm run test:lan` belum dijalankan karena executable Caddy tidak tersedia pada host verifikasi; Caddyfile container mode hanya diverifikasi lewat renderer/CLI unit tests dan tidak dijalankan dengan Caddy nyata.
 - Resolusi mDNS lintas device, trust root CA manual, firewall TCP/UDP 5353, serta acceptance browser LAN nyata belum diuji. Origin `<label>.local` bergantung pada responder mDNS OS; fallback origin IPv4 privat tetap tersedia.
 - E2E browser tidak diulang pada putaran ini; source frontend tidak diubah, sedangkan perubahan backend dicakup unit/HTTP suite.
+
+## Verifikasi Docker Desktop nyata — 20 Desember 2026
+
+Host: Windows 10.0.26300, Docker Desktop `28.4.0` (Linux engine, context `desktop-linux`), Docker Compose `v2.39.4-desktop.1`, Windows PowerShell 5.1, Node `v26.15.0` (di luar requirement proyek `>=24 <25`). Spec: `docs/superpowers/specs/2026-12-20-universal-docker-lan-hostname-design.md`.
+
+### Startup dan bug runtime yang ditemukan
+
+1. `.\scripts\docker.ps1 init` membuat `.env.docker` private (ignored) dengan origin otomatis `https://tuflee.local:8443` dari `%COMPUTERNAME%`.
+2. `up` pertama: `app` healthy dan `lan-config` exit 0, tetapi `proxy` restart dengan `[FATAL tini (7)] exec caddy failed: Operation not permitted`. Penyebab: binary resmi `/usr/bin/caddy` memiliki file capability `cap_net_bind_service=ep`; `cap_drop: ALL` membuat exec gagal `EPERM` (dibuktikan dengan `docker run` variasi). Perbaikan: `cap_add: [NET_BIND_SERVICE]` khusus `proxy`; `cap_drop: ALL` dan `no-new-privileges` tetap aktif.
+3. `up` ulang: `app` healthy, `lan-config` exit 0, `proxy` Up dan mem-publish `0.0.0.0:8443->8443/tcp, [::]:8443->8443/tcp`; `docker inspect` ports `app` = `{}` (tidak dipublikasikan). Caddy log menunjukkan sertifikat `tuflee.local` diperoleh dari issuer `local`.
+4. `export-ca` menghasilkan `inkspire-lan-root.crt` (ignored): SHA-256 `63:D3:63:88:FA:2A:21:9B:5E:38:EB:5E:AA:DB:49:69:A0:0D:F9:C3:A8:03:07:6D:FC:FE:65:2B:1B:52:88:6A`, subject `CN=Caddy Local Authority - 2026 ECC Root`. Di container, berkas PKI `600` milik UID 1000.
+5. Verifikasi HTTPS dengan CA (via Node `https`, `rejectUnauthorized: true`): `https://tuflee.local:8443/` HTTP 200 (SAN `DNS:tuflee.local`, issuer Caddy Local Authority - ECC Intermediate, title `Inkspire — Canvas lokal`); aset `/assets/index-k9l__JXa.js` HTTP 200 (1.438.885 byte); akses lewat LAN IP `192.168.0.180` (SNI `tuflee.local`) dan loopback juga HTTP 200; tanpa CA gagal `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` seperti diharapkan.
+
+### Gate `test:docker` dan bug tambahan
+
+- Run pertama menghasilkan TLS alert internal (`EPROTO`) untuk origin IP literal: Caddy dengan dua site block (`origin` + fallback `https://:port`) membutuhkan `default_sni` untuk client tanpa SNI. Perbaikan: `default_sni ${host}` di global options Caddyfile; unit test renderer diperbarui.
+- Run kedua mencapai companion tetapi POST mock generation mengembalikan `502`: container `app` tidak dapat menjangkau mock di `127.0.0.1` host. Perbaikan: `extra_hosts: ["host.docker.internal:host-gateway"]` pada `app`, mock harness bind `0.0.0.0`, dan `MAPIC_BASE_URL` fixture memakai `host.docker.internal`.
+- Run ketiga dengan `INKSPIRE_DOCKER_TEST_IP=192.168.0.180 INKSPIRE_DOCKER_TEST_IMAGE=inkspire:docker-local npm run test:docker` lulus (18,5 detik): `PASS: Docker bridge TLS, guards, mock T2I/I2I, slot, retained CA and stop`.
+- Setelah perbaikan: `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 20 files/149 tests lulus (5,8 detik). Build Windows kembali menulis `public/notices` platform-specific; direktori dipulihkan ke HEAD setelah verifikasi.
+- `up` ulang untuk menerapkan `extra_hosts`: tiga service berjalan seperti di atas; `https://tuflee.local:8443/` dan via `192.168.0.180` tetap HTTP 200 dengan CA.
+
+### Keterbatasan
+
+- Trust CA ke Windows/browser belum dipasang (tindakan manual operator); browser GUI/secure context dan reload draft belum diverifikasi pada origin ini.
+- mDNS lintas device dan firewall Windows belum diverifikasi. `tuflee.local` me-resolve IPv6 link-local, `172.24.16.1` (vEthernet WSL), dan `192.168.0.180` (Wi-Fi); jika device LAN gagal resolve/connect, gunakan origin IPv4 privat eksplisit.
+- `npm run test:lan` (Caddy host mode), E2E browser, MaPic nyata, dan gate host Linux native belum dijalankan.

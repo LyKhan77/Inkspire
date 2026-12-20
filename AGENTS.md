@@ -12,7 +12,7 @@ Browser menjalankan editor React. Companion Node.js bind ke `127.0.0.1:4173` sec
 
 Desain sistem lengkap: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Packaging server Docker LAN tersedia pada `compose.yaml` dan `Dockerfile` untuk semua OS dengan bridge network (Docker Engine, Desktop, atau rootless); hanya `proxy` yang mem-publish HTTPS dan companion tidak dipublikasikan. Quickstart otomatis mengisi origin hostname `.local` dari host, tetapi resolusi mDNS dan trust CA tetap mengikuti OS/device. Konfigurasi runtime `.env.docker` hanya memberi token MaPic ke `app`; proxy/config writer tidak menerima kredensial. Volume retained menyimpan PKI, sedangkan draft tetap per browser. Panduan: [docs/docker-deployment.md](docs/docker-deployment.md). Gate container dan sign-off server/device masih pending.
+Packaging server Docker LAN tersedia pada `compose.yaml` dan `Dockerfile` untuk semua OS dengan bridge network (Docker Engine, Desktop, atau rootless); hanya `proxy` yang mem-publish HTTPS dan companion tidak dipublikasikan. Quickstart otomatis mengisi origin hostname `.local` dari host, tetapi resolusi mDNS dan trust CA tetap mengikuti OS/device. Konfigurasi runtime `.env.docker` hanya memberi token MaPic ke `app`; proxy/config writer tidak menerima kredensial. Volume retained menyimpan PKI, sedangkan draft tetap per browser. Panduan: [docs/docker-deployment.md](docs/docker-deployment.md). Gate `test:docker` lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native dan sign-off browser/perangkat LAN nyata masih pending.
 
 ## 2. Tech Stack
 

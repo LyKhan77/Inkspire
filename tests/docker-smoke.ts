@@ -58,15 +58,16 @@ const compose = (args: string[]) => docker(['compose', '--project-directory', ro
   '--env-file', file, '--project-name', project, '-f', join(root, 'compose.yaml'), ...args], fixtureEnv);
 
 try {
-  mock = await startMock();
+  mock = await startMock(0, '0.0.0.0');
   const appPort = await freePort('127.0.0.1');
   let proxyPort = await freePort('0.0.0.0');
   while (proxyPort === appPort) proxyPort = await freePort('0.0.0.0');
   const origin = `https://${ip}:${proxyPort}`;
+  const mockForContainer = mock.origin.replace('127.0.0.1', 'host.docker.internal');
   Object.assign(fixtureEnv, { INKSPIRE_IMAGE: image, INKSPIRE_PORT: String(appPort),
     INKSPIRE_HTTPS_PORT: String(proxyPort), INKSPIRE_PUBLIC_ORIGIN: origin,
-    MAPIC_BASE_URL: mock.origin, MAPIC_SERVICE_TOKEN: TEST_TOKEN });
-  await writeFile(file, `INKSPIRE_IMAGE=${image}\nINKSPIRE_PORT=${appPort}\nINKSPIRE_HTTPS_PORT=${proxyPort}\nINKSPIRE_PUBLIC_ORIGIN=${origin}\nMAPIC_BASE_URL=${mock.origin}\nMAPIC_SERVICE_TOKEN=${TEST_TOKEN}\n`, { mode: 0o600 });
+    MAPIC_BASE_URL: mockForContainer, MAPIC_SERVICE_TOKEN: TEST_TOKEN });
+  await writeFile(file, `INKSPIRE_IMAGE=${image}\nINKSPIRE_PORT=${appPort}\nINKSPIRE_HTTPS_PORT=${proxyPort}\nINKSPIRE_PUBLIC_ORIGIN=${origin}\nMAPIC_BASE_URL=${mockForContainer}\nMAPIC_SERVICE_TOKEN=${TEST_TOKEN}\n`, { mode: 0o600 });
   await compose(['config', '--quiet']);
   console.log(`Docker fixture project: ${project}`);
   attempted = true;

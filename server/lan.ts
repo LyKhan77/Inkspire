@@ -43,6 +43,7 @@ export function renderCaddyfile(config: AppConfig, root: string, options: CaddyM
   persist_config off
   skip_install_trust
   auto_https disable_redirects
+  default_sni ${host}
   storage file_system ${storage}
   servers {
     protocols h1 h2

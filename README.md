@@ -49,7 +49,7 @@ Device lain pada Wi-Fi/LAN yang sama dapat membuka Inkspire production melalui H
 
 Packaging production tersedia untuk **semua OS** (Linux, macOS, Windows; Docker Engine, Docker Desktop, atau rootless) selama container Linux dapat berjalan. Compose memakai bridge network: companion hanya dapat dijangkau `proxy` di jaringan internal, sedangkan `proxy` Caddy mem-publish satu port HTTPS ke LAN. Konfigurasi runtime memakai `.env.docker`; token MaPic hanya masuk service `app`. Draft tetap per browser, dan trust CA internal tetap dipasang manual pada device.
 
-Ikuti [panduan deployment Docker](docs/docker-deployment.md) untuk transfer source, build, start/stop, sertifikat, hostname, dan rollback. Gate container serta acceptance server/device nyata masih pending; hasil tes lokal tidak membuktikan deployment. Development tetap memakai `npm run dev`.
+Ikuti [panduan deployment Docker](docs/docker-deployment.md) untuk transfer source, build, start/stop, sertifikat, hostname, dan rollback. Gate `test:docker` sudah lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native serta acceptance browser/perangkat LAN nyata masih pending. Development tetap memakai `npm run dev`.
 
 ### Quickstart Docker
 

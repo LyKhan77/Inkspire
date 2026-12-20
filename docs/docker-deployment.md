@@ -66,7 +66,7 @@ Konfigurasi runtime berada pada `.env.docker`:
 | `INKSPIRE_PUBLIC_ORIGIN` | Wajib; `https://<hostname>.local>:<port>` atau `https://<IPv4-privat>:<port>`; port `1024..65535` |
 | `INKSPIRE_PORT` | Port HTTP companion di jaringan internal container, default `4173`; tidak di-publish dan berbeda dari port HTTPS |
 | `INKSPIRE_IMAGE` | Tag image deployment, misalnya `inkspire:docker-local`; gunakan tag unik untuk setiap update |
-| `MAPIC_BASE_URL` | Endpoint backend MaPic yang reachable dari container `app` |
+| `MAPIC_BASE_URL` | Endpoint backend MaPic yang reachable dari container `app`; jika backend berjalan di host mesin yang sama, gunakan `http://host.docker.internal:<port>` (bukan `127.0.0.1`, yang menunjuk container `app`) |
 | `MAPIC_SERVICE_TOKEN` | Service token aktif tanpa prefix `Bearer`; hanya service `app` menerimanya |
 
 Format mengikuti env-file Compose. Jika nilai berisi `$` atau `#`, gunakan single quotes agar tetap literal; quotes pembungkus tidak menjadi bagian token. Jangan memakai prefix `VITE_` atau memasukkan token ke build ARG. `.env.docker` diabaikan Git dan build context. Jangan menjalankan `docker compose config` tanpa `--quiet` pada konfigurasi operator karena output memuat environment backend.
@@ -78,8 +78,8 @@ Canvas tetap bisa digunakan tanpa MaPic. Status healthy companion tidak menguji 
 Ketiga service memakai bridge network Compose default:
 
 - `lan-config` berjalan sekali dengan `lan-cli.js --write-only --container`, menulis Caddyfile ke volume `lan-state` tanpa menerima kredensial MaPic. Caddyfile memakai host/port dari origin, `tls internal`, upstream `app:<INKSPIRE_PORT>`, tanpa `bind` host.
-- `app` menyajikan frontend/API pada port internal dan tidak memiliki `ports:` mapping. Di dalam container, `INKSPIRE_BIND_HOST=0.0.0.0` dipakai agar dapat dijangkau proxy; nilai ini hanya sah untuk production dengan origin HTTPS dan tidak pernah berlaku untuk companion host default (`127.0.0.1`).
-- `proxy` memakai image Caddy resmi, mount volume yang sama, dan mem-publish `${INKSPIRE_HTTPS_PORT:-8443}:${INKSPIRE_HTTPS_PORT:-8443}`. Proxy menunggu config selesai dan companion healthy.
+- `app` menyajikan frontend/API pada port internal dan tidak memiliki `ports:` mapping. Di dalam container, `INKSPIRE_BIND_HOST=0.0.0.0` dipakai agar dapat dijangkau proxy; nilai ini hanya sah untuk production dengan origin HTTPS dan tidak pernah berlaku untuk companion host default (`127.0.0.1`). `extra_hosts: host.docker.internal:host-gateway` memungkinkan `MAPIC_BASE_URL` menunjuk layanan di host (misalnya MaPic lokal) tanpa membuka port companion.
+- `proxy` memakai image Caddy resmi, mount volume yang sama, dan mem-publish `${INKSPIRE_HTTPS_PORT:-8443}:${INKSPIRE_HTTPS_PORT:-8443}`. Proxy menunggu config selesai dan companion healthy. Caddyfile memakai `default_sni <host origin>` agar client tanpa SNI (umum untuk origin IP literal) mendapat sertifikat canonical; Host tidak dikenal tetap dijawab fallback 403.
 
 Tidak ada host networking, wildcard bind Caddy di host, atau port companion yang dipublikasikan. Akses LAN hanya melalui port HTTPS proxy yang dipilih operator. Mode host `npm run lan:config`/`npm run lan:serve` tetap membutuhkan origin IPv4 privat eksplisit dan bind interface; origin hostname `.local` memerlukan mode container.
 
@@ -96,7 +96,7 @@ docker compose -p inkspire --env-file .env.docker ps --all
 
 `lan-config` memakai image Inkspire dan keluar 0 setelah menulis Caddyfile. `app` menyajikan `dist` dan API; healthcheck melakukan HEAD loopback dengan Host kanonis tanpa generation. `proxy` menyajikan HTTPS pada port yang dipilih. Healthcheck bukan watchdog: status unhealthy tidak otomatis merestart proses yang masih hidup. Proxy running juga belum membuktikan TLS berhasil.
 
-Ketiganya non-root, root filesystem read-only, tanpa capability tambahan, privileged mode, atau akses socket Docker. Volume `lan-state` diinisialisasi dari direktori image milik UID/GID `1000:1000`; config dan proxy memakai UID yang sama. Bila bootstrap volume gagal, periksa project tersebut; jangan menjalankan semua service root atau mengubah izin direktori host lain.
+Ketiganya non-root, root filesystem read-only, `cap_drop: ALL`, `no-new-privileges`, tanpa privileged mode atau akses socket Docker. Khusus `proxy`, `cap_add: [NET_BIND_SERVICE]` mengembalikan satu capability ke bounding set karena binary Caddy resmi membawa file capability `cap_net_bind_service=ep`; tanpa itu exec gagal `Operation not permitted` di bawah `cap_drop: ALL`. Port HTTPS `>=1024`; capability tersebut tidak dipakai untuk bind port privileged. Volume `lan-state` diinisialisasi dari direktori image milik UID/GID `1000:1000`; config dan proxy memakai UID yang sama. Bila bootstrap volume gagal, periksa project tersebut; jangan menjalankan semua service root atau mengubah izin direktori host lain.
 
 ## Sertifikat dan verification HTTPS
 
@@ -109,7 +109,7 @@ openssl x509 -in inkspire-lan-root.crt -noout -fingerprint -sha256
 
 File export root dikecualikan dari Git. Bandingkan fingerprint melalui kanal lokal yang tepercaya sebelum memasang trust CA **manual** pada device/browser. Jangan menyalin `root.key`, folder PKI, atau environment. Docker tidak membuat sertifikat internal otomatis dipercaya browser. Panduan trust device ada pada [mode LAN](network-access.md).
 
-Verifikasi chain dan hostname tanpa bypass (ganti origin contoh dengan origin operator):
+Verifikasi chain dan hostname tanpa bypass (ganti origin contoh dengan origin operator). Jika origin IP literal, client TLS biasanya tidak mengirim SNI; `default_sni` Caddyfile menangani pemilihan sertifikat tanpa melemahkan Host/Origin guard:
 
 ```sh
 curl --cacert inkspire-lan-root.crt https://nama-host.local:8443/
@@ -123,7 +123,7 @@ Volume menyimpan konfigurasi proxy, CA/PKI, dan XDG state; **canvas tidak disimp
 
 Pindahkan workspace dari origin lokal dengan export `.excalidraw`, kemudian import pada origin HTTPS server. Perubahan hostname/IP/port mengubah origin storage. Semua device berbagi satu slot generation pada companion, bukan satu workspace bersama.
 
-Acceptance perangkat nyata: trusted HTTPS/secure context, canvas load, draft setelah reload, export/import dengan aset gambar, Flowchart editable dan undo, bahasa/tema, serta AI dengan mock. MaPic nyata hanya diuji setelah instruksi eksplisit; mock tidak membuktikan token operator valid.
+Acceptance perangkat nyata: trusted HTTPS/secure context, canvas load, draft setelah reload, export/import dengan aset gambar, Flowchart editable dan undo, bahasa/tema, serta AI dengan mock. MaPic nyata hanya diuji setelah instruksi eksplisit; mock tidak membuktikan token operator valid. Verifikasi host Windows (20 Des 2026) membuktikan container start, TLS + CA validation, dan gate `test:docker`; trust CA belum dipasang otomatis dan acceptance browser/perangkat LAN eksternal tetap manual.
 
 ## Gate Docker terisolasi
 
@@ -135,7 +135,7 @@ docker build --pull --tag inkspire:docker-local .
 INKSPIRE_DOCKER_TEST_IP=192.168.50.20 INKSPIRE_DOCKER_TEST_IMAGE=inkspire:docker-local npm run test:docker
 ```
 
-Harness memakai mock loopback, port bebas, env fixture private, nama project unik, dan volume tes sendiri. Tidak membaca `.env`/`.env.docker` operator, memasang trust OS, atau memanggil GPU. Gate membuktikan TLS/hostname lewat port published, guard Host/Origin, jalur privat, mock T2I/I2I, slot tunggal, isolasi token, stop, dan CA retention. Docker Desktop/rootless boleh dipakai selama container Linux berjalan; host networking tidak digunakan. `test:docker` opt-in dan tidak menjadi dependency `npm test`.
+Harness memakai mock HTTP yang di-bind ke `0.0.0.0` dan diakses container `app` melalui `host.docker.internal`, port bebas, env fixture private, nama project unik, dan volume tes sendiri. Tidak membaca `.env`/`.env.docker` operator, memasang trust OS, atau memanggil GPU. Gate membuktikan TLS (termasuk origin IP literal tanpa SNI), guard Host/Origin, jalur privat, mock T2I/I2I, slot tunggal, isolasi token, stop, dan CA retention. Docker Desktop/rootless boleh dipakai selama container Linux berjalan; host networking tidak digunakan. `test:docker` opt-in dan tidak menjadi dependency `npm test`. Gate ini sudah lulus pada Docker Desktop Windows (lihat [verification.md](verification.md)); host Linux native belum menjadi gate terpisah.
 
 Cleanup normal menghapus project/volume fixture sendiri. Jika cleanup gagal, harness melaporkan project dan lokasi fixture yang dipertahankan; periksa lalu bersihkan **project tes tersebut saja**. Jangan menghentikan semua container atau menghapus volume production. Hindari memutus proses harness secara paksa; pastikan project tes tidak tertinggal setelah interupsi.
 
