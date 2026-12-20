@@ -26,11 +26,11 @@
   "dependencies": {
     "@excalidraw/excalidraw": "0.18.1",
     "@excalidraw/mermaid-to-excalidraw": "2.2.2",
-    "@tabler/icons-react": "3.49.0",
+    "@tabler/icons-react": "3.59.0",
     "mermaid": "11.17.2",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "sharp": "0.35.5"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
   },
   "overrides": {
     "@radix-ui/react-tabs": "1.1.22",
@@ -41,16 +41,16 @@
     "katex": "0.18.2"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.0",
     "@types/node": "24.19.1",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.1.2",
-    "fake-indexeddb": "6.2.5",
-    "tsx": "4.23.15",
+    "@vitejs/plugin-react": "6.3.1",
+    "fake-indexeddb": "6.2.9",
+    "tsx": "4.23.16",
     "typescript": "7.0.2",
-    "vite": "8.3.3",
-    "vitest": "5.0.3"
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   },
   "license": "Apache-2.0"
 }
