@@ -16,13 +16,13 @@ Browser LAN --HTTPS <hostname>.local:<port>--> proxy (published port)
 - Semua service memakai bridge network Compose default. Hanya `proxy` yang mem-publish port HTTPS; `app` tidak pernah di-publish.
 - `app` bind `0.0.0.0` di dalam container melalui `INKSPIRE_BIND_HOST=0.0.0.0`; nilai ini hanya sah untuk production dengan `INKSPIRE_PUBLIC_ORIGIN` HTTPS. Default host tetap `127.0.0.1`.
 - `lan-config` berjalan sekali dengan `--write-only --container`: validasi interface host dilewati, Caddyfile tanpa `bind`, upstream `app:<INKSPIRE_PORT>`. Mode host (`npm run lan:config`/`lan:serve`) tetap IPv4 eksplisit dengan bind interface.
-- `INKSPIRE_HTTPS_PORT` (default `8443`) harus sama dengan port di `INKSPIRE_PUBLIC_ORIGIN`; Compose mem-publish port tersebut. `lan-config` gagal dengan pesan aman bila tidak cocok.
+- `INKSPIRE_HTTPS_PORT` (default `8445`) harus sama dengan port di `INKSPIRE_PUBLIC_ORIGIN`; Compose mem-publish port tersebut. `lan-config` gagal dengan pesan aman bila tidak cocok.
 
 ## Origin dan hostname otomatis
 
 - `INKSPIRE_PUBLIC_ORIGIN` menerima canonical origin HTTPS dengan port eksplisit `1024..65535`:
   - IPv4 privat RFC 1918 (perilaku existing), atau
-  - hostname lowercase `.local` dengan label DNS valid (mis. `https://nama-host.local:8443`).
+  - hostname lowercase `.local` dengan label DNS valid (mis. `https://nama-host.local:8445`).
 - Hostname, uppercase, trailing dot, domain publik, IPv6, path, credential, query, dan fragment ditolak dengan pesan tetap.
 - Quickstart (`scripts/docker.sh` dan `scripts/docker.ps1`) mendeteksi label host lokal OS (`hostname -s`/`scutil`/`%COMPUTERNAME`), menormalkan ke lowercase, lalu `init` menulis `INKSPIRE_PUBLIC_ORIGIN=https://<label>.local:<INKSPIRE_HTTPS_PORT>`. User tetap dapat mengisi origin eksplisit (IP LAN atau hostname lain) di `.env.docker`.
 - Resolusi `<label>.local` memakai mDNS milik OS (Windows 10 1703+/macOS; Linux membutuhkan Avahi/systemd-resolved mDNS). Ini lokal LAN tanpa internet; trust root CA Caddy tetap manual di setiap device. Jika hostname tidak resolve, operator dapat memakai origin IPv4 eksplisit.

@@ -91,8 +91,8 @@ describe('Docker helper for Bash hosts', () => {
     await fixture(async (root, invoke, calls) => {
       expect((await invoke(['init'])).code).toBe(0);
       const text = (await readFile(join(root, '.env.docker'), 'utf8')).replaceAll('\r\n', '\n');
-      expect(text).toContain('INKSPIRE_PUBLIC_ORIGIN=https://test-host.local:8443\n');
-      expect(text).toContain('INKSPIRE_HTTPS_PORT=8443\n');
+      expect(text).toContain('INKSPIRE_PUBLIC_ORIGIN=https://test-host.local:8445\n');
+      expect(text).toContain('INKSPIRE_HTTPS_PORT=8445\n');
       if (!windows) expect((await stat(join(root, '.env.docker'))).mode & 0o777).toBe(0o600);
       expect(await calls()).toEqual([]);
     });
@@ -100,7 +100,7 @@ describe('Docker helper for Bash hosts', () => {
   it('initializes using macOS LocalHostName detection when available', async () => {
     await fixture(async (root, invoke, calls) => {
       expect((await invoke(['init'], { INKSPIRE_TEST_OS: 'Darwin', INKSPIRE_TEST_LOCAL_HOSTNAME: 'MacBook-Pro' })).code).toBe(0);
-      expect(await readFile(join(root, '.env.docker'), 'utf8')).toContain('INKSPIRE_PUBLIC_ORIGIN=https://macbook-pro.local:8443\n');
+      expect(await readFile(join(root, '.env.docker'), 'utf8')).toContain('INKSPIRE_PUBLIC_ORIGIN=https://macbook-pro.local:8445\n');
       expect(await calls()).toEqual([]);
     });
   });

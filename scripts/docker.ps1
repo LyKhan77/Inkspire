@@ -62,7 +62,7 @@ if ($Action -eq 'init') {
   }
   if (-not (Test-Path -LiteralPath $template)) { Fail 'Template env Docker tidak ditemukan.' }
   $lines = [System.IO.File]::ReadAllLines($template)
-  $httpsPort = '8443'
+  $httpsPort = '8445'
   foreach ($line in $lines) {
     if ($line -match '^INKSPIRE_HTTPS_PORT=([1-9][0-9]{3,4})$') { $httpsPort = $Matches[1]; break }
   }

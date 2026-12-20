@@ -78,8 +78,8 @@ describe.skipIf(!powershell)('Docker helper for Windows PowerShell', () => {
       const result = await invoke(['init']);
       expect(result.code, result.stderr).toBe(0);
       const text = await readFile(join(root, '.env.docker'), 'utf8');
-      expect(text).toContain('INKSPIRE_PUBLIC_ORIGIN=https://test-host.local:8443\n');
-      expect(text).toContain('INKSPIRE_HTTPS_PORT=8443\n');
+      expect(text).toContain('INKSPIRE_PUBLIC_ORIGIN=https://test-host.local:8445\n');
+      expect(text).toContain('INKSPIRE_HTTPS_PORT=8445\n');
       expect(await calls()).toEqual([]);
     });
   });

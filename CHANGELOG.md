@@ -8,7 +8,7 @@ Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; peru
 
 - Quickstart Docker universal untuk semua OS: helper Bash `scripts/docker.sh` (Linux/macOS) dan PowerShell `scripts/docker.ps1` (Windows) menyediakan init private/idempotent, preflight Docker/Compose/daemon, build/recreate, status, stop retained volume, dan export root CA publik. Env file tidak dieksekusi sebagai shell; command memakai root checkout dan project konsisten. Trust device tetap manual.
 
-- Packaging Docker LAN universal: image Node 24 Linux multi-stage, build context allowlist, runtime non-root, dan Compose bridge network `lan-config`/`app`/`proxy` tanpa host networking. Hanya `proxy` yang mem-publish port HTTPS; `app` bind `0.0.0.0` di jaringan internal pada production HTTPS (`INKSPIRE_BIND_HOST=0.0.0.0`, ditolak di luar itu), companion host tetap default loopback. Token MaPic hanya pada environment runtime `app`, dan PKI berada pada volume retained. Quickstart `init` mendeteksi host lokal dan mengisi origin hostname `.local` otomatis (`https://<label>.local:<INKSPIRE_HTTPS_PORT>`), dengan `INKSPIRE_HTTPS_PORT` default `8443` dan validasi kecocokan port origin.
+- Packaging Docker LAN universal: image Node 24 Linux multi-stage, build context allowlist, runtime non-root, dan Compose bridge network `lan-config`/`app`/`proxy` tanpa host networking. Hanya `proxy` yang mem-publish port HTTPS; `app` bind `0.0.0.0` di jaringan internal pada production HTTPS (`INKSPIRE_BIND_HOST=0.0.0.0`, ditolak di luar itu), companion host tetap default loopback. Token MaPic hanya pada environment runtime `app`, dan PKI berada pada volume retained. Quickstart `init` mendeteksi host lokal dan mengisi origin hostname `.local` otomatis (`https://<label>.local:<INKSPIRE_HTTPS_PORT>`), dengan `INKSPIRE_HTTPS_PORT` default `8445` dan validasi kecocokan port origin.
 
 - Perbaikan runtime Docker hasil verifikasi nyata: `proxy` mengembalikan `NET_BIND_SERVICE` di atas `cap_drop: ALL` agar binary Caddy resmi (file capability `cap_net_bind_service=ep`) dapat dieksekusi; Caddyfile memakai `default_sni` untuk origin IP literal tanpa SNI; service `app` memetakan `host.docker.internal:host-gateway` untuk MaPic di host; harness `test:docker` memakai mock yang reachable dari bridge container.
 - CLI healthcheck companion dengan Host kanonis, timeout terbatas dan error generik tanpa endpoint/generation baru; enam regression mencakup readiness, Host, mode, config dan stalled request.
@@ -35,6 +35,7 @@ Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; peru
 
 ### Changed
 
+- Port HTTPS default deployment LAN/Docker diganti dari `8443` menjadi `8445` untuk menghindari port publik yang terlalu umum; nilai tetap dapat dioverride lewat `INKSPIRE_HTTPS_PORT` dan origin harus memakai port yang sama. Origin baru membuat storage browser terpisah dari origin lama.
 - `@excalidraw/mermaid-to-excalidraw` 2.2.2 dan `mermaid` 11.17.2 dinyatakan sebagai dependency langsung dengan pin persis seperti versi transitif yang sudah terpasang; Excalidraw tetap 0.18.1 dan tidak ada dependency lain yang naik versi.
 - Kontrol tema footer sebelumnya diganti dengan interaksi ikon Ink dan pilihan mengikuti sistem.
 - Petunjuk konfigurasi MaPic menjelaskan pemuatan `.env` saat startup, token service, restart companion, dan perbedaan draft/preview/file lokal.
@@ -106,6 +107,13 @@ Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; peru
 - CA belum dipasang ke trust store OS/browser (tindakan manual operator); browser GUI dan secure context belum diverifikasi.
 - Resolusi mDNS lintas device, firewall Windows, dan akses dari perangkat LAN fisik lain belum diverifikasi; origin `tuflee.local` me-resolve IPv6 link-local, `172.24.16.1` (WSL), dan `192.168.0.180` (Wi-Fi), sehingga fallback IPv4 privat tetap disarankan bila device gagal resolve.
 - `npm run test:lan` (Caddy host mode), E2E browser, MaPic nyata, dan gate host Linux native tetap belum dijalankan. Node host verifikasi `v26.15.0` di luar requirement proyek (`>=24 <25`).
+
+### Verified — 2026-12-20 (Port 8445 dan trust Chrome/Brave)
+
+- Sertifikat root Caddy terpasang di `CurrentUser\Root` (SHA-1 `5675F04A00874EF086D77CFF3967584DBAAFB33E`) cocok dengan CA publik yang diexport.
+- Chrome `159.0.8154.108` dan Brave `159.1.101.66` membuka `https://tuflee.local:8445/` tanpa bypass sertifikat: HTTP 200, title `Inkspire — Canvas lokal`, `isSecureContext=true`, 2 canvas, tanpa error console.
+- Default port HTTPS diubah ke `8445`; stack recreate dan publish hanya `8445`; verifikasi CA via hostname dan LAN IP HTTP 200; port lama `8443` menutup koneksi; typecheck/build/149 unit/HTTP tests lulus.
+- Origin baru membuat draft lama di `8443` terpisah; kredensial MaPic belum tersedia sehingga AI nyata belum diverifikasi.
 
 ## 0.1.0 — 2026-10-07
 

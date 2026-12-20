@@ -16,7 +16,7 @@ Pilih IPv4 aktif pada Wi-Fi/Ethernet host. Isi `.env`:
 
 ```dotenv
 INKSPIRE_PORT=4173
-INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:8443
+INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:8445
 ```
 
 `INKSPIRE_PUBLIC_ORIGIN` menerima HTTPS dengan IPv4 privat RFC 1918 bentuk canonical atau hostname lowercase `.local` (label DNS valid), selalu dengan port eksplisit `1024..65535`. IPv6, alamat publik, HTTP, credential, query/fragment, path selain `/`, dan bentuk noncanonical ditolak. Hostname `.local` memerlukan resolusi mDNS OS dan, untuk Caddy, mode container Docker; mode host `lan:config`/`lan:serve` tetap membutuhkan IPv4 privat eksplisit. Caddyfile memakai `default_sni <host origin>` agar client tanpa SNI (umum untuk origin IP literal) mendapat sertifikat canonical; Host/Origin guard tetap menolak request yang salah. Kosongkan variable tersebut untuk kembali ke localhost. LAN hanya untuk mode production; `npm run dev` bersama LAN origin gagal saat startup.
@@ -46,7 +46,7 @@ Bandingkan fingerprint sebelum memasang trust sesuai petunjuk resmi sistem/brows
 Verifikasi chain dan hostname dari host:
 
 ```bash
-curl --cacert .inkspire-lan/data/pki/authorities/local/root.crt https://192.168.1.20:8443/
+curl --cacert .inkspire-lan/data/pki/authorities/local/root.crt https://192.168.1.20:8445/
 ```
 
 Buka URL yang sama di device. Halaman harus tanpa warning certificate dan `window.isSecureContext` harus true. UUID/hash, canvas, draft, Flowchart dan mock AI harus berjalan. Curl yang sukses tidak membuktikan trust browser device.

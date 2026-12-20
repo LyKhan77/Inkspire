@@ -29,7 +29,7 @@ Jika `.env` belum ada, salin [.env.example](.env.example) menjadi `.env`. Pertah
 | Variable | Pengisian |
 | --- | --- |
 | `INKSPIRE_PORT` | Port lokal, default `4173` |
-| `INKSPIRE_PUBLIC_ORIGIN` | Opsional, HTTPS LAN production seperti `https://192.168.1.20:8443` atau `https://nama-host.local:8443`; kosong berarti localhost |
+| `INKSPIRE_PUBLIC_ORIGIN` | Opsional, HTTPS LAN production seperti `https://192.168.1.20:8445` atau `https://nama-host.local:8445`; kosong berarti localhost |
 | `MAPIC_BASE_URL` | URL backend MaPic HTTP/HTTPS |
 | `MAPIC_SERVICE_TOKEN` | Nilai token service yang sama dengan backend MaPic aktif, tanpa prefix `Bearer` |
 
@@ -76,7 +76,7 @@ Quickstart:
 .\scripts\docker.ps1 up
 ```
 
-`init` membuat `.env.docker` private (mode 0600 pada POSIX), mempertahankan file existing, dan mengisi `INKSPIRE_PUBLIC_ORIGIN` dengan hostname `.local` otomatis dari host (`https://<label>.local:8443`). Isi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN`; jika mDNS hostname tidak resolve di device LAN, isi origin IPv4 privat eksplisit dan sesuaikan `INKSPIRE_HTTPS_PORT`. `status`, `down`, `export-ca`, dan `help` memakai script yang sama. Environment tidak di-source/eval dan konfigurasi diambil dari checkout ini, bukan override Inkspire pada shell. Command Compose manual tetap tersedia:
+`init` membuat `.env.docker` private (mode 0600 pada POSIX), mempertahankan file existing, dan mengisi `INKSPIRE_PUBLIC_ORIGIN` dengan hostname `.local` otomatis dari host (`https://<label>.local:8445`). Isi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN`; jika mDNS hostname tidak resolve di device LAN, isi origin IPv4 privat eksplisit dan sesuaikan `INKSPIRE_HTTPS_PORT`. `status`, `down`, `export-ca`, dan `help` memakai script yang sama. Environment tidak di-source/eval dan konfigurasi diambil dari checkout ini, bukan override Inkspire pada shell. Command Compose manual tetap tersedia:
 
 ```sh
 docker compose -p inkspire --env-file .env.docker config --quiet

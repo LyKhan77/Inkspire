@@ -19,7 +19,7 @@ services:
       NODE_ENV: production
       INKSPIRE_PORT: ${INKSPIRE_PORT:-4173}
       INKSPIRE_PUBLIC_ORIGIN: ${INKSPIRE_PUBLIC_ORIGIN:?Set the canonical HTTPS LAN origin}
-      INKSPIRE_HTTPS_PORT: ${INKSPIRE_HTTPS_PORT:-8443}
+      INKSPIRE_HTTPS_PORT: ${INKSPIRE_HTTPS_PORT:-8445}
     volumes: ["lan-state:/app/.inkspire-lan"]
     restart: "no"
 
@@ -53,7 +53,7 @@ services:
       XDG_DATA_HOME: /app/.inkspire-lan/xdg-data
       XDG_CONFIG_HOME: /app/.inkspire-lan/xdg-config
     ports:
-      - "${INKSPIRE_HTTPS_PORT:-8443}:${INKSPIRE_HTTPS_PORT:-8443}"
+      - "${INKSPIRE_HTTPS_PORT:-8445}:${INKSPIRE_HTTPS_PORT:-8445}"
     volumes: ["lan-state:/app/.inkspire-lan"]
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=64m,mode=1777

@@ -62,7 +62,7 @@ if [[ "$action" == init ]]; then
   fi
   [[ -f "$template" ]] || fail 'Template env Docker tidak ditemukan.'
   https_port="$(awk -F= '/^INKSPIRE_HTTPS_PORT=[0-9]+$/{print $2; exit}' "$template" || true)"
-  https_port="${https_port:-8443}"
+  https_port="${https_port:-8445}"
   if [[ ! "$https_port" =~ ^[1-9][0-9]{3,4}$ ]]; then
     fail 'INKSPIRE_HTTPS_PORT pada template tidak valid.'
   fi

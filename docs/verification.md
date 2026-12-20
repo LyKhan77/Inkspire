@@ -434,3 +434,17 @@ Host: Windows 10.0.26300, Docker Desktop `28.4.0` (Linux engine, context `deskto
 - Trust CA ke Windows/browser belum dipasang (tindakan manual operator); browser GUI normal dengan CA tepercaya dan reload draft belum diverifikasi pada origin ini (headless Chromium di atas memakai `ignoreHTTPSErrors`).
 - mDNS lintas device dan firewall Windows belum diverifikasi. `tuflee.local` me-resolve IPv6 link-local, `172.24.16.1` (vEthernet WSL), dan `192.168.0.180` (Wi-Fi); jika device LAN gagal resolve/connect, gunakan origin IPv4 privat eksplisit.
 - `npm run test:lan` (Caddy host mode), E2E browser, MaPic nyata, dan gate host Linux native belum dijalankan.
+
+## Verifikasi port 8445 dan trust browser — 20 Desember 2026
+
+- `certutil -user -addstore Root` yang dijalankan operator terverifikasi lewat `CurrentUser\Root`: sertifikat `CN=Caddy Local Authority - 2026 ECC Root` thumbprint SHA-1 `5675F04A00874EF086D77CFF3967584DBAAFB33E` cocok dengan `inkspire-lan-root.crt` (SHA-256 `63:D3:63:88:FA:2A:21:9B:5E:38:EB:5E:AA:DB:49:69:A0:0D:F9:C3:A8:03:07:6D:FC:FE:65:2B:1B:52:88:6A`).
+- Chrome `159.0.8154.108` dan Brave `159.1.101.66` (executable terpasang, Playwright tanpa `ignoreHTTPSErrors`) membuka `https://tuflee.local:8445/`: HTTP 200, title `Inkspire — Canvas lokal`, `isSecureContext=true`, 2 elemen canvas, tanpa error console. Keduanya memakai Windows Current User Root store, jadi sertifikat Caddy sudah dipercaya browser tersebut.
+- Port HTTPS default deployment LAN/Docker diubah dari `8443` menjadi `8445` pada `compose.yaml`, `deploy/docker.env.example`, `server/lan-cli.ts`, `scripts/docker.sh`, `scripts/docker.ps1`, dokumentasi aktif, dan test helper. `.env.docker` lokal diperbarui ke `INKSPIRE_HTTPS_PORT=8445` dan `INKSPIRE_PUBLIC_ORIGIN=https://tuflee.local:8445`.
+- `.\scripts\docker.ps1 up` recreate: `app` healthy, `lan-config` exit 0, `proxy` Up dengan publish `0.0.0.0:8445->8445/tcp, [::]:8445->8445/tcp`; Caddyfile berisi `https://tuflee.local:8445` dan `default_sni tuflee.local`. Verifikasi Node HTTPS dengan CA: HTTP 200 via hostname dan LAN IP `192.168.0.180`; port lama `8443` menolak koneksi (`ECONNREFUSED`); listener hanya `8445`.
+- `npm run typecheck`, `npm run build`, dan `npm test` (20 files, 149 tests) lulus setelah perubahan port.
+- Origin berubah berarti storage browser baru: draft yang tersimpan di origin lama `https://tuflee.local:8443` tidak muncul otomatis di origin `8445` (perlu export/import `.excalidraw` bila ada). Tidak ada rule firewall eksplisit untuk port 8443/8445 di host; akses dari perangkat LAN fisik lain tetap perlu diverifikasi.
+
+### Keterbatasan setelah port 8445
+
+- Kredensial MaPic belum tersedia di mesin/repo: `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` di `.env.docker` masih kosong, jadi panel AI belum dapat generation nyata. Canvas, Flowchart lokal, dan workspace tetap berjalan.
+- Firewall Windows (shell bukan admin), resolusi mDNS dari device LAN lain, dan `npm run test:lan`/E2E/Linux native gate belum diverifikasi.

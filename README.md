@@ -43,7 +43,7 @@ Vite berjalan sebagai middleware pada companion, sehingga canvas, draft, dan API
 
 ## Akses LAN opsional
 
-Device lain pada Wi-Fi/LAN yang sama dapat membuka Inkspire production melalui HTTPS. Mode host memakai `https://<IP-LAN-host>:8443` dengan Caddy bind ke IP interface eksplisit; mode [Docker universal](docs/docker-deployment.md) memakai bridge network dan hostname `.local` otomatis. Companion tetap tidak dipublikasikan langsung; Caddy memegang listener HTTPS dengan CA internal lokal yang trust device dipasang manual. Ikuti [panduan LAN HTTPS](docs/network-access.md) untuk setup, sertifikat, troubleshooting, dan rollback.
+Device lain pada Wi-Fi/LAN yang sama dapat membuka Inkspire production melalui HTTPS. Mode host memakai `https://<IP-LAN-host>:8445` dengan Caddy bind ke IP interface eksplisit; mode [Docker universal](docs/docker-deployment.md) memakai bridge network dan hostname `.local` otomatis. Companion tetap tidak dipublikasikan langsung; Caddy memegang listener HTTPS dengan CA internal lokal yang trust device dipasang manual. Ikuti [panduan LAN HTTPS](docs/network-access.md) untuk setup, sertifikat, troubleshooting, dan rollback.
 
 ## Server Docker LAN
 
@@ -69,7 +69,7 @@ notepad .env.docker
 .\scripts\docker.ps1 up
 ```
 
-`init` membuat `.env.docker` private dan mendeteksi hostname LAN otomatis menjadi `INKSPIRE_PUBLIC_ORIGIN=https://<nama-host>.local:8443` (port dari `INKSPIRE_HTTPS_PORT`). Isi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` bila perlu. Resolusi `<nama-host>.local` memakai mDNS OS; jika tidak tersedia, isi origin IPv4 privat eksplisit seperti `https://192.168.1.20:8443` dan sesuaikan `INKSPIRE_HTTPS_PORT`. `init` mempertahankan konfigurasi existing; `up` membangun image dan recreate semua service.
+`init` membuat `.env.docker` private dan mendeteksi hostname LAN otomatis menjadi `INKSPIRE_PUBLIC_ORIGIN=https://<nama-host>.local:8445` (port dari `INKSPIRE_HTTPS_PORT`). Isi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` bila perlu. Resolusi `<nama-host>.local` memakai mDNS OS; jika tidak tersedia, isi origin IPv4 privat eksplisit seperti `https://192.168.1.20:8445` dan sesuaikan `INKSPIRE_HTTPS_PORT`. `init` mempertahankan konfigurasi existing; `up` membangun image dan recreate semua service.
 
 Operasi berikut memakai script yang sama (`docker.sh` atau `docker.ps1`):
 

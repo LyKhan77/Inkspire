@@ -25,7 +25,7 @@ try {
   const config = readConfig(process.env);
   if (container) {
     if (!config.origin.startsWith('https://')) throw new Error('Konfigurasi LAN production diperlukan.');
-    const httpsPort = process.env.INKSPIRE_HTTPS_PORT ?? '8443';
+    const httpsPort = process.env.INKSPIRE_HTTPS_PORT ?? '8445';
     if (!/^[1-9]\d{3,4}$/.test(httpsPort) || Number(httpsPort) !== Number(new URL(config.origin).port)) {
       throw new Error('Port HTTPS tidak cocok.');
     }

@@ -47,8 +47,8 @@ Trust certificate/fingerprint tetap manual. Status startup belum membuktikan TLS
 
 `INKSPIRE_PUBLIC_ORIGIN` menerima canonical origin HTTPS dengan port eksplisit `1024..65535`:
 
-- Hostname LAN `.local` lowercase, misalnya `https://nama-host.local:8443` (label DNS valid, total maksimal 253 karakter).
-- IPv4 privat RFC 1918, misalnya `https://192.168.1.20:8443`.
+- Hostname LAN `.local` lowercase, misalnya `https://nama-host.local:8445` (label DNS valid, total maksimal 253 karakter).
+- IPv4 privat RFC 1918, misalnya `https://192.168.1.20:8445`.
 
 Origin harus cocok dengan port yang di-publish `INKSPIRE_HTTPS_PORT`; `lan-config` gagal dengan pesan `Port HTTPS tidak cocok.` bila berbeda. Untuk hostname `.local`, resolusi dilakukan oleh mDNS milik OS: Windows 10 1703+ dan macOS menyediakan responder bawaan; Linux membutuhkan Avahi atau `systemd-resolved` mDNS aktif. Semua tetap lokal LAN tanpa DNS internet. Aplikasi tidak memasang mDNS responder, trust store, atau aturan firewall.
 
@@ -62,7 +62,7 @@ Konfigurasi runtime berada pada `.env.docker`:
 
 | Variable | Nilai operator |
 | --- | --- |
-| `INKSPIRE_HTTPS_PORT` | Opsional, default `8443`; port HTTPS yang di-publish ke host dan harus sama dengan port pada `INKSPIRE_PUBLIC_ORIGIN` |
+| `INKSPIRE_HTTPS_PORT` | Opsional, default `8445`; port HTTPS yang di-publish ke host dan harus sama dengan port pada `INKSPIRE_PUBLIC_ORIGIN` |
 | `INKSPIRE_PUBLIC_ORIGIN` | Wajib; `https://<hostname>.local>:<port>` atau `https://<IPv4-privat>:<port>`; port `1024..65535` |
 | `INKSPIRE_PORT` | Port HTTP companion di jaringan internal container, default `4173`; tidak di-publish dan berbeda dari port HTTPS |
 | `INKSPIRE_IMAGE` | Tag image deployment, misalnya `inkspire:docker-local`; gunakan tag unik untuk setiap update |
@@ -79,7 +79,7 @@ Ketiga service memakai bridge network Compose default:
 
 - `lan-config` berjalan sekali dengan `lan-cli.js --write-only --container`, menulis Caddyfile ke volume `lan-state` tanpa menerima kredensial MaPic. Caddyfile memakai host/port dari origin, `tls internal`, upstream `app:<INKSPIRE_PORT>`, tanpa `bind` host.
 - `app` menyajikan frontend/API pada port internal dan tidak memiliki `ports:` mapping. Di dalam container, `INKSPIRE_BIND_HOST=0.0.0.0` dipakai agar dapat dijangkau proxy; nilai ini hanya sah untuk production dengan origin HTTPS dan tidak pernah berlaku untuk companion host default (`127.0.0.1`). `extra_hosts: host.docker.internal:host-gateway` memungkinkan `MAPIC_BASE_URL` menunjuk layanan di host (misalnya MaPic lokal) tanpa membuka port companion.
-- `proxy` memakai image Caddy resmi, mount volume yang sama, dan mem-publish `${INKSPIRE_HTTPS_PORT:-8443}:${INKSPIRE_HTTPS_PORT:-8443}`. Proxy menunggu config selesai dan companion healthy. Caddyfile memakai `default_sni <host origin>` agar client tanpa SNI (umum untuk origin IP literal) mendapat sertifikat canonical; Host tidak dikenal tetap dijawab fallback 403.
+- `proxy` memakai image Caddy resmi, mount volume yang sama, dan mem-publish `${INKSPIRE_HTTPS_PORT:-8445}:${INKSPIRE_HTTPS_PORT:-8445}`. Proxy menunggu config selesai dan companion healthy. Caddyfile memakai `default_sni <host origin>` agar client tanpa SNI (umum untuk origin IP literal) mendapat sertifikat canonical; Host tidak dikenal tetap dijawab fallback 403.
 
 Tidak ada host networking, wildcard bind Caddy di host, atau port companion yang dipublikasikan. Akses LAN hanya melalui port HTTPS proxy yang dipilih operator. Mode host `npm run lan:config`/`npm run lan:serve` tetap membutuhkan origin IPv4 privat eksplisit dan bind interface; origin hostname `.local` memerlukan mode container.
 
@@ -112,7 +112,7 @@ File export root dikecualikan dari Git. Bandingkan fingerprint melalui kanal lok
 Verifikasi chain dan hostname tanpa bypass (ganti origin contoh dengan origin operator). Jika origin IP literal, client TLS biasanya tidak mengirim SNI; `default_sni` Caddyfile menangani pemilihan sertifikat tanpa melemahkan Host/Origin guard:
 
 ```sh
-curl --cacert inkspire-lan-root.crt https://nama-host.local:8443/
+curl --cacert inkspire-lan-root.crt https://nama-host.local:8445/
 ```
 
 Browser device harus membuka origin yang sama tanpa warning dan memiliki secure context. Jangan memakai `curl -k` sebagai sign-off. Sertifikat/domain publik, tunnel, dan internet hosting belum termasuk mode ini.
