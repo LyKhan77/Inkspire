@@ -1,8 +1,8 @@
 # Deployment Docker pada LAN
 
-Mode Docker Inkspire berjalan pada Linux, macOS, dan Windows dengan Docker Engine, Docker Desktop, atau rootless, selama daemon dapat menjalankan Linux container dan Docker Compose v2 tersedia. Compose memakai bridge network: hanya service `proxy` yang mem-publish port HTTPS ke host; companion tidak pernah dipublikasikan langsung. Konfirmasi port HTTPS yang kosong, konektivitas mDNS/hostname atau IP LAN, serta endpoint MaPic yang dapat dijangkau container.
+Mode Docker Inkspire berjalan pada Linux, macOS, dan Windows dengan Docker Engine, Docker Desktop, atau rootless, selama daemon dapat menjalankan Linux container dan Docker Compose v2 tersedia. Compose memakai bridge network: hanya service `proxy` yang mem-publish port HTTPS ke host; companion tidak pernah dipublikasikan langsung. Konfirmasi port HTTPS yang kosong, konektivitas mDNS/hostname atau IP LAN, serta endpoint Image Generation yang dapat dijangkau container jika generation gambar ingin diaktifkan. Tanpa kredensial Image Generation, Inkspire tetap berjalan sebagai canvas lokal.
 
-Status saat ini: packaging, helper lintas OS, dan unit test sudah diimplementasikan. Gate container nyata, deployment server, serta acceptance perangkat nyata masih pending. Verifikasi aktual dicatat di [verification.md](verification.md).
+Status saat ini: packaging, helper lintas OS, unit test, dan gate `test:docker` pada Docker Desktop Windows sudah lulus. Gate host Linux native, deployment server, serta acceptance browser/perangkat LAN nyata masih pending. Verifikasi aktual dicatat di [verification.md](verification.md).
 
 ## Quickstart dengan script
 
@@ -30,7 +30,7 @@ Jika kebijakan eksekusi PowerShell memblokir script:
 powershell -ExecutionPolicy Bypass -File .\scripts\docker.ps1 up
 ```
 
-`init` membuat `.env.docker` private (mode `0600` pada POSIX), mempertahankan file existing, dan mendeteksi label host lokal untuk mengisi `INKSPIRE_PUBLIC_ORIGIN=https://<label>.local:<INKSPIRE_HTTPS_PORT>`. Deteksi memakai `hostname -s` di Linux, `scutil --get LocalHostName` di macOS, dan `%COMPUTERNAME%` di Windows. Jika label tidak valid sebagai DNS label, origin dibiarkan kosong untuk diisi manual. Edit `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` bila generation AI diperlukan.
+`init` membuat `.env.docker` private (mode `0600` pada POSIX), mempertahankan file existing, dan mendeteksi label host lokal untuk mengisi `INKSPIRE_PUBLIC_ORIGIN=https://<label>.local:<INKSPIRE_HTTPS_PORT>`. Deteksi memakai `hostname -s` di Linux, `scutil --get LocalHostName` di macOS, dan `%COMPUTERNAME%` di Windows. Jika label tidak valid sebagai DNS label, origin dibiarkan kosong untuk diisi manual. Edit `IMAGE_GENERATION_BASE_URL` dan `IMAGE_GENERATION_SERVICE_TOKEN` bila generation AI diperlukan.
 
 `up` memeriksa Docker CLI/Compose/daemon, memvalidasi config tanpa mencetak environment, membangun image (`build lan-config`), recreate semua service, lalu menampilkan status. Script memakai project `inkspire`, membersihkan override `INKSPIRE_PORT`, `INKSPIRE_PUBLIC_ORIGIN`, `INKSPIRE_IMAGE`, dan `INKSPIRE_HTTPS_PORT` dalam proses script, serta menetapkan `INKSPIRE_ENV_FILE` secara eksplisit. File environment tidak di-source/eval.
 
@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\docker.ps1 up
 | `down` | Stop project ini dengan volume PKI retained |
 | `help` | Bantuan tanpa efek samping |
 
-Trust certificate/fingerprint tetap manual. Status startup belum membuktikan TLS/MaPic readiness. `up` kembali melakukan recreate; stop/recreate selama generation dapat meninggalkan outcome unknown. Perintah Compose manual tetap tersedia di bawah.
+Trust certificate/fingerprint tetap manual. Status startup belum membuktikan TLS/Image Generation readiness. `up` kembali melakukan recreate; stop/recreate selama generation dapat meninggalkan outcome unknown. Perintah Compose manual tetap tersedia di bawah.
 
 ## Origin, hostname otomatis, dan mDNS
 
@@ -66,19 +66,19 @@ Konfigurasi runtime berada pada `.env.docker`:
 | `INKSPIRE_PUBLIC_ORIGIN` | Wajib; `https://<hostname>.local>:<port>` atau `https://<IPv4-privat>:<port>`; port `1024..65535` |
 | `INKSPIRE_PORT` | Port HTTP companion di jaringan internal container, default `4173`; tidak di-publish dan berbeda dari port HTTPS |
 | `INKSPIRE_IMAGE` | Tag image deployment, misalnya `inkspire:docker-local`; gunakan tag unik untuk setiap update |
-| `MAPIC_BASE_URL` | Endpoint backend MaPic yang reachable dari container `app`; jika backend berjalan di host mesin yang sama, gunakan `http://host.docker.internal:<port>` (bukan `127.0.0.1`, yang menunjuk container `app`) |
-| `MAPIC_SERVICE_TOKEN` | Service token aktif tanpa prefix `Bearer`; hanya service `app` menerimanya |
+| `IMAGE_GENERATION_BASE_URL` | Endpoint backend Image Generation yang reachable dari container `app`; jika backend berjalan di host mesin yang sama, gunakan `http://host.docker.internal:<port>` (bukan `127.0.0.1`, yang menunjuk container `app`) |
+| `IMAGE_GENERATION_SERVICE_TOKEN` | Service token aktif tanpa prefix `Bearer`; hanya service `app` menerimanya |
 
 Format mengikuti env-file Compose. Jika nilai berisi `$` atau `#`, gunakan single quotes agar tetap literal; quotes pembungkus tidak menjadi bagian token. Jangan memakai prefix `VITE_` atau memasukkan token ke build ARG. `.env.docker` diabaikan Git dan build context. Jangan menjalankan `docker compose config` tanpa `--quiet` pada konfigurasi operator karena output memuat environment backend.
 
-Canvas tetap bisa digunakan tanpa MaPic. Status healthy companion tidak menguji autentikasi atau readiness MaPic.
+Canvas tetap bisa digunakan tanpa Image Generation. Status healthy companion tidak menguji autentikasi atau readiness Image Generation.
 
 ## Arsitektur bridge
 
 Ketiga service memakai bridge network Compose default:
 
-- `lan-config` berjalan sekali dengan `lan-cli.js --write-only --container`, menulis Caddyfile ke volume `lan-state` tanpa menerima kredensial MaPic. Caddyfile memakai host/port dari origin, `tls internal`, upstream `app:<INKSPIRE_PORT>`, tanpa `bind` host.
-- `app` menyajikan frontend/API pada port internal dan tidak memiliki `ports:` mapping. Di dalam container, `INKSPIRE_BIND_HOST=0.0.0.0` dipakai agar dapat dijangkau proxy; nilai ini hanya sah untuk production dengan origin HTTPS dan tidak pernah berlaku untuk companion host default (`127.0.0.1`). `extra_hosts: host.docker.internal:host-gateway` memungkinkan `MAPIC_BASE_URL` menunjuk layanan di host (misalnya MaPic lokal) tanpa membuka port companion.
+- `lan-config` berjalan sekali dengan `lan-cli.js --write-only --container`, menulis Caddyfile ke volume `lan-state` tanpa menerima kredensial Image Generation. Caddyfile memakai host/port dari origin, `tls internal`, upstream `app:<INKSPIRE_PORT>`, tanpa `bind` host.
+- `app` menyajikan frontend/API pada port internal dan tidak memiliki `ports:` mapping. Di dalam container, `INKSPIRE_BIND_HOST=0.0.0.0` dipakai agar dapat dijangkau proxy; nilai ini hanya sah untuk production dengan origin HTTPS dan tidak pernah berlaku untuk companion host default (`127.0.0.1`). `extra_hosts: host.docker.internal:host-gateway` memungkinkan `IMAGE_GENERATION_BASE_URL` menunjuk layanan di host (misalnya Image Generation lokal) tanpa membuka port companion.
 - `proxy` memakai image Caddy resmi, mount volume yang sama, dan mem-publish `${INKSPIRE_HTTPS_PORT:-8445}:${INKSPIRE_HTTPS_PORT:-8445}`. Proxy menunggu config selesai dan companion healthy. Caddyfile memakai `default_sni <host origin>` agar client tanpa SNI (umum untuk origin IP literal) mendapat sertifikat canonical; Host tidak dikenal tetap dijawab fallback 403.
 
 Tidak ada host networking, wildcard bind Caddy di host, atau port companion yang dipublikasikan. Akses LAN hanya melalui port HTTPS proxy yang dipilih operator. Mode host `npm run lan:config`/`npm run lan:serve` tetap membutuhkan origin IPv4 privat eksplisit dan bind interface; origin hostname `.local` memerlukan mode container.
@@ -123,7 +123,7 @@ Volume menyimpan konfigurasi proxy, CA/PKI, dan XDG state; **canvas tidak disimp
 
 Pindahkan workspace dari origin lokal dengan export `.excalidraw`, kemudian import pada origin HTTPS server. Perubahan hostname/IP/port mengubah origin storage. Semua device berbagi satu slot generation pada companion, bukan satu workspace bersama.
 
-Acceptance perangkat nyata: trusted HTTPS/secure context, canvas load, draft setelah reload, export/import dengan aset gambar, Flowchart editable dan undo, bahasa/tema, serta AI dengan mock. MaPic nyata hanya diuji setelah instruksi eksplisit; mock tidak membuktikan token operator valid. Verifikasi host Windows (20 Des 2026) membuktikan container start, TLS + CA validation, dan gate `test:docker`; trust CA belum dipasang otomatis dan acceptance browser/perangkat LAN eksternal tetap manual.
+Acceptance perangkat nyata: trusted HTTPS/secure context, canvas load, draft setelah reload, export/import dengan aset gambar, Flowchart editable dan undo, bahasa/tema, serta AI dengan mock. Image Generation nyata hanya diuji setelah instruksi eksplisit; mock tidak membuktikan token operator valid. Verifikasi host Windows (20 Des 2026) membuktikan container start, TLS + CA validation, dan gate `test:docker`; trust CA belum dipasang otomatis dan acceptance browser/perangkat LAN eksternal tetap manual.
 
 ## Gate Docker terisolasi
 

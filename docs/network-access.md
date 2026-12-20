@@ -6,7 +6,7 @@ Cakupan otomatis dan cakupan manual dipisah. Otomatis pada loopback dengan execu
 
 ## Packaging Docker server
 
-Untuk semua OS, [mode Docker](docker-deployment.md) memakai canonical origin dan renderer Caddy yang sama dengan bridge network. Companion bind `0.0.0.0` hanya di dalam jaringan internal container pada production HTTPS dan tidak dipublikasikan; `proxy` Caddy mem-publish satu port HTTPS. Quickstart Docker mengisi origin hostname `.local` otomatis dari host, sedangkan mode host `lan:serve` tetap memakai IPv4 privat eksplisit. Compose menyediakan image production, config writer sekali jalan, dan proxy resmi; token MaPic hanya pada `app`. PKI berada pada named volume retained. Trust device tetap manual dan draft tetap per origin browser. Gate Docker sudah lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native dan acceptance browser/perangkat LAN nyata tetap pending.
+Untuk semua OS, [mode Docker](docker-deployment.md) memakai canonical origin dan renderer Caddy yang sama dengan bridge network. Companion bind `0.0.0.0` hanya di dalam jaringan internal container pada production HTTPS dan tidak dipublikasikan; `proxy` Caddy mem-publish satu port HTTPS. Quickstart Docker mengisi origin hostname `.local` otomatis dari host, sedangkan mode host `lan:serve` tetap memakai IPv4 privat eksplisit. Compose menyediakan image production, config writer sekali jalan, dan proxy resmi; token Image Generation hanya pada `app`. PKI berada pada named volume retained. Trust device tetap manual dan draft tetap per origin browser. Gate Docker sudah lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native dan acceptance browser/perangkat LAN nyata tetap pending.
 
 ## Konfigurasi host
 
@@ -21,7 +21,7 @@ INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:8445
 
 `INKSPIRE_PUBLIC_ORIGIN` menerima HTTPS dengan IPv4 privat RFC 1918 bentuk canonical atau hostname lowercase `.local` (label DNS valid), selalu dengan port eksplisit `1024..65535`. IPv6, alamat publik, HTTP, credential, query/fragment, path selain `/`, dan bentuk noncanonical ditolak. Hostname `.local` memerlukan resolusi mDNS OS dan, untuk Caddy, mode container Docker; mode host `lan:config`/`lan:serve` tetap membutuhkan IPv4 privat eksplisit. Caddyfile memakai `default_sni <host origin>` agar client tanpa SNI (umum untuk origin IP literal) mendapat sertifikat canonical; Host/Origin guard tetap menolak request yang salah. Kosongkan variable tersebut untuk kembali ke localhost. LAN hanya untuk mode production; `npm run dev` bersama LAN origin gagal saat startup.
 
-Pertahankan konfigurasi MaPic hanya pada backend. Jangan membagikan `.env` atau private key. Untuk tes acceptance, arahkan backend ke mock milik harness, bukan layanan GPU nyata.
+Pertahankan konfigurasi Image Generation hanya pada backend. Jangan membagikan `.env` atau private key. Untuk tes acceptance, arahkan backend ke mock milik harness, bukan layanan GPU nyata.
 
 ```bash
 npm run build
@@ -55,7 +55,7 @@ Buka URL yang sama di device. Halaman harus tanpa warning certificate dan `windo
 
 Draft tersimpan per browser/profile/device/origin. Alamat localhost dan HTTPS LAN memiliki draft berbeda. Export `.excalidraw` dari origin lama, lalu import pada origin baru untuk memindahkan pekerjaan. IP/port berubah juga membuat origin baru; pertimbangkan reservasi DHCP.
 
-Semua device berbagi satu slot generation pada companion. Request kedua mendapatkan `REQUEST_ACTIVE` sampai request pertama selesai. Token MaPic tetap backend; preview dan canvas bukan shared workspace.
+Semua device berbagi satu slot generation pada companion. Request kedua mendapatkan `REQUEST_ACTIVE` sampai request pertama selesai. Token Image Generation tetap backend; preview dan canvas bukan shared workspace.
 
 ## Troubleshooting dan rollback
 
@@ -67,7 +67,7 @@ Untuk rollback, stop proxy dan companion LAN (atau `down` Docker), kosongkan `IN
 
 ## Acceptance terisolasi untuk sign-off device
 
-Harness berikut menjalankan companion, mock MaPic, dan Caddy dengan CA sendiri di `.inkspire-lan/acceptance`, tanpa membaca `.env` dan tanpa GPU nyata. Port dan IP wajib diberikan eksplisit:
+Harness berikut menjalankan companion, mock Image Generation, dan Caddy dengan CA sendiri di `.inkspire-lan/acceptance`, tanpa membaca `.env` dan tanpa GPU nyata. Port dan IP wajib diberikan eksplisit:
 
 ```bash
 INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:18443 INKSPIRE_PORT=4193 \
@@ -81,4 +81,4 @@ curl -X POST -H 'Content-Type: application/json' --data '{"kind":"held"}' http:/
 curl -X POST http://127.0.0.1:<mock-port>/__test/release
 ```
 
-Jangan arahkan control request ke MaPic asli. Setelah selesai, Ctrl+C harness dan cabut trust CA acceptance secara manual bila tidak lagi dipakai.
+Jangan arahkan control request ke Image Generation asli. Setelah selesai, Ctrl+C harness dan cabut trust CA acceptance secara manual bila tidak lagi dipakai.

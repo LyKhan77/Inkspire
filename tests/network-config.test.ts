@@ -19,7 +19,7 @@ test('explicit interface and no implicit localhost or wildcard fallback', () => 
   expect(text).toContain('bind 192.168.1.20');
   expect(text).toContain('reverse_proxy 127.0.0.1:4193');
   for (const line of ['admin off', 'persist_config off', 'skip_install_trust', 'auto_https disable_redirects', 'tls internal', 'protocols h1 h2']) expect(text).toContain(line);
-  expect(text).not.toMatch(/0\.0\.0\.0|header_up|MAPIC|file_server/u);
+  expect(text).not.toMatch(/0\.0\.0\.0|header_up|IMAGE_GENERATION|file_server/u);
 });
 
 test('non-canonical Host is rejected on the same LAN listener', () => {
@@ -62,11 +62,12 @@ test('generated storage path stays absolute and outside dist', () => {
 });
 
 test('child environment excludes operator credentials', () => {
-  const env = caddyEnvironment({ PATH: '/bin', MAPIC_SERVICE_TOKEN: 'SECRET',
-    MAPIC_BASE_URL: 'http://private', INKSPIRE_PUBLIC_ORIGIN: config.origin, OTHER_SECRET: 'SECRET' }, '/tmp/inkspire');
+  const env = caddyEnvironment({ PATH: '/bin', IMAGE_GENERATION_SERVICE_TOKEN: 'SECRET',
+    IMAGE_GENERATION_BASE_URL: 'http://private', INKSPIRE_PUBLIC_ORIGIN: config.origin, OTHER_SECRET: 'SECRET' }, '/tmp/inkspire');
   expect(env.PATH).toBe('/bin');
   expect(JSON.stringify(env)).not.toContain('SECRET');
-  expect(env.MAPIC_BASE_URL).toBeUndefined();
+  expect(env.IMAGE_GENERATION_BASE_URL).toBeUndefined();
+  expect(env.IMAGE_GENERATION_SERVICE_TOKEN).toBeUndefined();
   expect(env.XDG_DATA_HOME).toContain('.inkspire-lan');
 });
 
@@ -98,7 +99,7 @@ test('CLI invalid interface exits nonzero without exposing credentials or writin
   const unusedIP = ['192.168.255.254', '10.255.255.254', '172.31.255.254'].find(ip => !addresses.includes(ip));
   expect(unusedIP).toBeTruthy();
   const child = cli(root, ['--write-only'], { PATH: process.env.PATH,
-    INKSPIRE_PUBLIC_ORIGIN: `https://${unusedIP}:8443`, MAPIC_SERVICE_TOKEN: 'SECRET' });
+    INKSPIRE_PUBLIC_ORIGIN: `https://${unusedIP}:8443`, IMAGE_GENERATION_SERVICE_TOKEN: 'SECRET' });
   expect(child.status).toBe(1);
   expect(child.stderr).toContain('IP LAN tidak terpasang pada host.');
   expect(child.stderr).not.toContain('SECRET');
@@ -109,7 +110,7 @@ test('CLI container mode accepts hostname origin and rejects HTTPS port mismatch
   const root = await mkdtemp(join(tmpdir(), 'inkspire-lan-cli-container-')); roots.push(root);
   const ok = cli(root, ['--write-only', '--container'], { PATH: process.env.PATH,
     INKSPIRE_PORT: '4193', INKSPIRE_PUBLIC_ORIGIN: 'https://inkspire.local:8443',
-    INKSPIRE_HTTPS_PORT: '8443', MAPIC_SERVICE_TOKEN: 'SECRET' });
+    INKSPIRE_HTTPS_PORT: '8443', IMAGE_GENERATION_SERVICE_TOKEN: 'SECRET' });
   expect(ok.status).toBe(0);
   expect(ok.stdout).toContain('https://inkspire.local:8443');
   expect(ok.stdout).not.toContain('SECRET');
@@ -121,7 +122,7 @@ test('CLI container mode accepts hostname origin and rejects HTTPS port mismatch
   const mismatchRoot = await mkdtemp(join(tmpdir(), 'inkspire-lan-cli-port-')); roots.push(mismatchRoot);
   const mismatch = cli(mismatchRoot, ['--write-only', '--container'], { PATH: process.env.PATH,
     INKSPIRE_PORT: '4193', INKSPIRE_PUBLIC_ORIGIN: 'https://inkspire.local:8443',
-    INKSPIRE_HTTPS_PORT: '9443', MAPIC_SERVICE_TOKEN: 'SECRET' });
+    INKSPIRE_HTTPS_PORT: '9443', IMAGE_GENERATION_SERVICE_TOKEN: 'SECRET' });
   expect(mismatch.status).toBe(1);
   expect(mismatch.stderr).toContain('Port HTTPS tidak cocok.');
   expect(mismatch.stderr).not.toContain('SECRET');
@@ -164,7 +165,7 @@ test.skipIf(!lanIP)('CLI write-only creates config and never starts Caddy', asyn
   const root = await mkdtemp(join(tmpdir(), 'inkspire-lan-cli-ok-')); roots.push(root);
   const child = cli(root, ['--write-only'], { PATH: process.env.PATH,
     INKSPIRE_PORT: '4193', INKSPIRE_PUBLIC_ORIGIN: `https://${lanIP}:18443`,
-    MAPIC_SERVICE_TOKEN: 'SECRET' });
+    IMAGE_GENERATION_SERVICE_TOKEN: 'SECRET' });
   expect(child.status).toBe(0);
   expect(child.stdout).toContain(`https://${lanIP}:18443`);
   expect(child.stdout).not.toContain('SECRET');

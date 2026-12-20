@@ -4,7 +4,7 @@ Tanggal: 2026-10-08. Status: rancangan untuk implementasi; pengguna meminta spec
 
 ## 1. Tujuan dan keputusan
 
-Tambahkan Flowchart pada More Tools: teks langkah/kondisi sederhana → Mermaid → preview → elemen native editable pada canvas. MVP berjalan lokal tanpa API key, model bahasa, MaPic, atau endpoint baru. Parser memakai grammar eksplisit; paragraf bebas tidak ditafsirkan otomatis. Branch implementasi yang diusulkan: `feat/flowchart`. Tugas dokumentasi ini tidak menjalankan implementasi.
+Tambahkan Flowchart pada More Tools: teks langkah/kondisi sederhana → Mermaid → preview → elemen native editable pada canvas. MVP berjalan lokal tanpa API key, model bahasa, Image Generation, atau endpoint baru. Parser memakai grammar eksplisit; paragraf bebas tidak ditafsirkan otomatis. Branch implementasi yang diusulkan: `feat/flowchart`. Tugas dokumentasi ini tidak menjalankan implementasi.
 
 ## 2. Stack dan integrasi editor
 
@@ -138,14 +138,14 @@ File perubahan: package.json/lock, Editor.tsx, App.tsx, useWorkspace.ts, app.css
 
 ## 9. Acceptance
 
-1. More Tools memiliki Flowchart tanpa badge AI; entry Mermaid menuju validator sama. Berfungsi tanpa env MaPic.
+1. More Tools memiliki Flowchart tanpa badge AI; entry Mermaid menuju validator sama. Berfungsi tanpa env Image Generation.
 2. Contoh Indonesia/English menghasilkan proses/terminal/decision/cabang/merge/loop sesuai input.
 3. Subset Mermaid diterima; unsupported/adversarial input dijelaskan dan tidak dirender sebelum validasi.
 4. Canvas identik sampai Tambahkan; hasil native editable/grouped/binding konsisten, satu undo, dua insertion tidak collision.
 5. Save/import/reload mempertahankan elemen, source snapshot, dan aset lama. Edit/move node mempertahankan konektor.
 6. Input change/closing/superseded result/workspace change tidak menerbitkan preview basi. Object URL direvoke saat diganti/ditutup/unmount.
 7. Keyboard/focus/Escape, light/dark, bahasa dan mobile tersedia; user source tidak diterjemahkan.
-8. Tidak ada panggilan MaPic/model/cloud/CDN. Companion/env operator tidak diubah. Offline berarti aplikasi/aset tetap dilayani companion lokal; bukan PWA/service worker.
+8. Tidak ada panggilan Image Generation/model/cloud/CDN. Companion/env operator tidak diubah. Offline berarti aplikasi/aset tetap dilayani companion lokal; bukan PWA/service worker.
 
 Jalankan typecheck/unit/build, targeted E2E dev dan compiled production, serta existing E2E untuk regression editor/workspace/AI/theme/language. Semua suite memakai mock terisolasi; tidak ada GPU nyata. Plan lokal: `docs/superpowers/plans/2026-10-08-flowchart.md`, dikecualikan dari Git.
 

@@ -1,13 +1,13 @@
 import { afterEach, expect, test } from 'vitest';
 import { request } from 'node:http';
 import { startApp } from '../server/app';
-import { startMock, TEST_TOKEN } from './mock-mapic';
+import { startMock, TEST_TOKEN } from './mock-image-generation';
 import { readConfig } from '../server/config';
 const cleanup: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
 async function setup() {
   const mock = await startMock(); cleanup.push(mock.close);
-  const app = await startApp({ port: 0, origin: 'http://127.0.0.1:0', bindHost: '127.0.0.1', mode: 'production', mapicBaseURL: mock.origin, mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 1000 }); cleanup.push(app.close);
+  const app = await startApp({ port: 0, origin: 'http://127.0.0.1:0', bindHost: '127.0.0.1', mode: 'production', imageGenerationBaseURL: mock.origin, imageGenerationServiceToken: TEST_TOKEN, generationTimeoutMs: 1000 }); cleanup.push(app.close);
   const headers = { Origin: app.origin, 'Content-Type': 'application/json', 'X-Inkspire-Client': '1' };
   return { app, mock, headers };
 }
@@ -27,7 +27,7 @@ test('oversize chunked raw body returns 413 before downstream', async () => {
   expect(status).toBe(413); expect(mock.calls).toHaveLength(0);
 });
 test('configuration validation never reflects secrets and static paths never expose operator files', async () => {
-  for (const env of [{ INKSPIRE_PORT: 'bad' }, { MAPIC_BASE_URL: `http://user:${TEST_TOKEN}@example.org` }, { MAPIC_SERVICE_TOKEN: TEST_TOKEN + '\n' }]) {
+  for (const env of [{ INKSPIRE_PORT: 'bad' }, { IMAGE_GENERATION_BASE_URL: `http://user:${TEST_TOKEN}@example.org` }, { IMAGE_GENERATION_SERVICE_TOKEN: TEST_TOKEN + '\n' }]) {
     let error: unknown; try { readConfig(env); } catch (e) { error = e; } expect(error).toBeInstanceOf(Error); expect(String(error)).not.toContain(TEST_TOKEN);
   }
   const { app } = await setup();

@@ -8,7 +8,7 @@ Branch: `feat/network-access`, dibuat dari `feat/flowchart` pada commit `6967544
 
 Pengguna membuka Inkspire dari browser di device lain pada Wi-Fi/LAN yang sama melalui `https://<IP-LAN-host>:8443`. Satu host menjalankan companion production dan Caddy. Browser setiap device tetap memiliki canvas/draft sendiri; akses bersama ke host tidak berarti collaboration atau sinkronisasi data.
 
-Pengguna telah memilih rancangan Caddy dan meminta specs + plan. Tahap dokumentasi ini tidak mengubah konfigurasi app, menjalankan proxy LAN, memasang Caddy, memasang sertifikat, atau melakukan generation MaPic nyata.
+Pengguna telah memilih rancangan Caddy dan meminta specs + plan. Tahap dokumentasi ini tidak mengubah konfigurasi app, menjalankan proxy LAN, memasang Caddy, memasang sertifikat, atau melakukan generation Image Generation nyata.
 
 MVP mendukung IPv4 privat RFC 1918 yang terpasang pada interface host: `10.0.0.0/8`, `172.16.0.0/12`, dan `192.168.0.0/16`. IPv6, hostname/DNS, alamat publik, tunnel Internet, akun, collaboration, dan auto-start service berada di luar scope.
 
@@ -21,7 +21,7 @@ flowchart LR
     D[Browser device LAN] -->|HTTPS :8443| C[Caddy: IP LAN eksplisit]
     C -->|HTTP 127.0.0.1:4173| N[Companion production]
     N --> F[Frontend dari dist]
-    N -->|Token backend| M[MaPic]
+    N -->|Token backend| M[Image Generation]
     D --> B[IndexedDB device dan origin ini]
 ```
 
@@ -77,7 +77,7 @@ https://192.168.1.20:8443 {
 
 Konfigurasi menggunakan CA internal Caddy, tanpa ACME publik. Redirect HTTP otomatis dimatikan agar tidak membuat listener tambahan port 80. HTTP/3 tidak diaktifkan sehingga alur firewall hanya membutuhkan TCP pada port HTTPS yang dipilih. Admin API dimatikan; perubahan konfigurasi dilakukan dengan stop/start proses foreground, bukan `caddy reload` atau `caddy stop` melalui admin API.
 
-Caddy meneruskan Host dan Origin browser ke upstream HTTP. Jangan menulis ulang keduanya menjadi localhost. Jangan menambahkan CORS wildcard, daftar origin dinamis, header trust, retry generation, atau timeout proxy pendek yang memutus request MaPic yang sah.
+Caddy meneruskan Host dan Origin browser ke upstream HTTP. Jangan menulis ulang keduanya menjadi localhost. Jangan menambahkan CORS wildcard, daftar origin dinamis, header trust, retry generation, atau timeout proxy pendek yang memutus request Image Generation yang sah.
 
 File runtime:
 
@@ -100,7 +100,7 @@ Script yang direncanakan:
 | --- | --- |
 | `npm run lan:config` | Membaca konfigurasi backend, memvalidasi IP interface, menulis Caddyfile; tidak bind port atau memasang trust |
 | `npm run lan:serve` | Menulis ulang konfigurasi dari nilai terbaru, menjalankan `caddy run` foreground, meneruskan penghentian proses |
-| `npm run test:lan` | Tes proxy HTTPS Caddy terisolasi, loopback, menggunakan mock MaPic dan CA tes |
+| `npm run test:lan` | Tes proxy HTTPS Caddy terisolasi, loopback, menggunakan mock Image Generation dan CA tes |
 
 CLI tersedia pada hasil build companion, menggunakan `node --env-file-if-exists=.env`. Caddy merupakan executable eksternal dengan modul standar; tidak menambah dependency frontend atau plugin Caddy. Versi executable yang dipakai harus dicatat saat verifikasi. Installer global atau OS trust tidak dijalankan oleh script.
 
@@ -114,7 +114,7 @@ Trust sertifikat dilakukan manual oleh operator. `skip_install_trust` mencegah C
 
 Semua device yang dapat menjangkau listener dan membuka origin app dapat menggunakan API generation. Guard origin bukan login atau identitas user. Mode ini ditujukan untuk LAN tepercaya; authentication publik tidak ditambahkan pada MVP ini.
 
-Token dan URL MaPic tetap backend. Caddy child menerima environment terbatas, tanpa `MAPIC_SERVICE_TOKEN` atau environment operator lengkap. Tidak ada endpoint konfigurasi/PKI, request-body logging, atau token di bundle browser.
+Token dan URL Image Generation tetap backend. Caddy child menerima environment terbatas, tanpa `IMAGE_GENERATION_SERVICE_TOKEN` atau environment operator lengkap. Tidak ada endpoint konfigurasi/PKI, request-body logging, atau token di bundle browser.
 
 Satu request generation aktif berlaku global per companion, termasuk request dari browser berbeda. Request kedua menerima `409 REQUEST_ACTIVE`; disconnect browser tidak membuka slot terlalu awal. Tidak ada retry otomatis.
 
@@ -126,7 +126,7 @@ Draft tetap IndexedDB per browser profile, device, dan origin. `http://127.0.0.1
 - API generation harus memenuhi Origin yang tepat, `X-Inkspire-Client: 1`, method/content type, fetch-site, serta validasi body/gambar yang sudah ada.
 - `Forwarded`, `X-Forwarded-Host`, dan `X-Forwarded-Proto` tidak menggantikan keputusan origin backend. Header tersebut tidak membuat request Host/Origin salah menjadi valid.
 - WebSocket upgrade tidak memperoleh whitelist tambahan; production tidak memerlukan HMR LAN.
-- Payload/error tidak memuat credential MaPic, certificate key, atau stack internal.
+- Payload/error tidak memuat credential Image Generation, certificate key, atau stack internal.
 
 ## 8. Pengujian dan acceptance
 

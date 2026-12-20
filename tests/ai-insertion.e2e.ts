@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ready, saveScene, importScene, mockMode } from './browser-helpers';
 import { emptyScene } from './fixtures';
 async function generate(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: 'AI image', exact: true }).click(); await page.getByLabel('Prompt', { exact: true }).fill('Tinta'); await page.getByRole('button', { name: 'Generate image' }).click(); await expect(page.getByAltText('Hasil MaPic')).toBeVisible();
+  await page.getByRole('button', { name: 'AI image', exact: true }).click(); await page.getByLabel('Prompt', { exact: true }).fill('Tinta'); await page.getByRole('button', { name: 'Generate image' }).click(); await expect(page.getByAltText('Hasil Image Generation')).toBeVisible();
 }
 test('preview inserts native PNG with ratio, undo/redo and file/draft round trip', async ({ page, request }) => {
   await mockMode(request); await ready(page); await generate(page); expect((await saveScene(page)).elements).toHaveLength(0);
@@ -24,6 +24,6 @@ test('workspace changing during PNG hash prevents mutation into new target', asy
 });
 test('switch workspace while pending leaves preview and requires target confirmation', async ({ page, request }) => {
   await mockMode(request, 'delayed', 600); await ready(page); await page.getByRole('button', { name: 'AI image', exact: true }).click(); await page.getByLabel('Prompt', { exact: true }).fill('Tinta'); await page.getByRole('button', { name: 'Generate image' }).click();
-  await importScene(page, emptyScene, 'Tujuan.excalidraw'); await expect(page.getByAltText('Hasil MaPic')).toBeVisible(); expect((await saveScene(page)).elements).toHaveLength(0);
+  await importScene(page, emptyScene, 'Tujuan.excalidraw'); await expect(page.getByAltText('Hasil Image Generation')).toBeVisible(); expect((await saveScene(page)).elements).toHaveLength(0);
   await page.getByRole('button', { name: 'Tambahkan ke canvas' }).click(); await expect(page.getByRole('dialog', { name: 'Tambahkan ke workspace aktif?' })).toContainText('Tujuan'); await page.getByRole('button', { name: 'Batal', exact: true }).click(); expect((await saveScene(page)).elements).toHaveLength(0);
 });

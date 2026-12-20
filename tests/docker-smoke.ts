@@ -10,7 +10,7 @@ import { checkServerIdentity } from 'node:tls';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { readConfig } from '../server/config';
-import { startMock, TEST_TOKEN } from './mock-mapic';
+import { startMock, TEST_TOKEN } from './mock-image-generation';
 
 const run = promisify(execFile);
 const root = resolve('.');
@@ -66,8 +66,8 @@ try {
   const mockForContainer = mock.origin.replace('127.0.0.1', 'host.docker.internal');
   Object.assign(fixtureEnv, { INKSPIRE_IMAGE: image, INKSPIRE_PORT: String(appPort),
     INKSPIRE_HTTPS_PORT: String(proxyPort), INKSPIRE_PUBLIC_ORIGIN: origin,
-    MAPIC_BASE_URL: mockForContainer, MAPIC_SERVICE_TOKEN: TEST_TOKEN });
-  await writeFile(file, `INKSPIRE_IMAGE=${image}\nINKSPIRE_PORT=${appPort}\nINKSPIRE_HTTPS_PORT=${proxyPort}\nINKSPIRE_PUBLIC_ORIGIN=${origin}\nMAPIC_BASE_URL=${mockForContainer}\nMAPIC_SERVICE_TOKEN=${TEST_TOKEN}\n`, { mode: 0o600 });
+    IMAGE_GENERATION_BASE_URL: mockForContainer, IMAGE_GENERATION_SERVICE_TOKEN: TEST_TOKEN });
+  await writeFile(file, `INKSPIRE_IMAGE=${image}\nINKSPIRE_PORT=${appPort}\nINKSPIRE_HTTPS_PORT=${proxyPort}\nINKSPIRE_PUBLIC_ORIGIN=${origin}\nIMAGE_GENERATION_BASE_URL=${mockForContainer}\nIMAGE_GENERATION_SERVICE_TOKEN=${TEST_TOKEN}\n`, { mode: 0o600 });
   await compose(['config', '--quiet']);
   console.log(`Docker fixture project: ${project}`);
   attempted = true;
@@ -141,7 +141,7 @@ try {
     const id = (await compose(['ps', '--all', '-q', service])).trim();
     assert(id && !id.includes('\n'));
     const env = await docker(['inspect', '--format', '{{json .Config.Env}}', id]);
-    assert(!env.includes('MAPIC_') && !env.includes(TEST_TOKEN), `${service} must have no service credentials`);
+    assert(!env.includes('IMAGE_GENERATION_') && !env.includes(TEST_TOKEN), `${service} must have no service credentials`);
   }
 
   mock.setMode({ kind: 'held' });

@@ -6,8 +6,8 @@ import { caddyEnvironment, prepareLAN } from './lan.js';
 const SAFE_MESSAGES = new Set([
   'INKSPIRE_PORT tidak valid.',
   'INKSPIRE_PUBLIC_ORIGIN tidak valid.',
-  'Konfigurasi URL MaPic tidak valid.',
-  'Konfigurasi token MaPic tidak valid.',
+  'Konfigurasi URL Image Generation tidak valid.',
+  'Konfigurasi token Image Generation tidak valid.',
   'Konfigurasi bind host tidak valid.',
   'Konfigurasi LAN production diperlukan.',
   'IP LAN tidak terpasang pada host.',

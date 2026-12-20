@@ -71,7 +71,7 @@ async function fixture(action: (root: string, invoke: (args: string[], extra?: N
 
 async function configured(root: string) {
   await writeFile(join(root, '.env.docker'),
-    "INKSPIRE_HTTPS_PORT=8443\nINKSPIRE_PUBLIC_ORIGIN=https://192.168.50.20:8443\nMAPIC_SERVICE_TOKEN='" + sentinel + "'\n", { mode: 0o600 });
+    "INKSPIRE_HTTPS_PORT=8443\nINKSPIRE_PUBLIC_ORIGIN=https://192.168.50.20:8443\nIMAGE_GENERATION_SERVICE_TOKEN='" + sentinel + "'\n", { mode: 0o600 });
 }
 function operations(calls: Call[]) {
   return calls.filter(call => call.args[0] === 'compose' && call.args[1] !== 'version');

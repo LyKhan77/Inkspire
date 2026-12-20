@@ -2,7 +2,7 @@
 
 Tanggal: 2026-10-09. Branch: `feat/docker-deployment`.
 
-Pengguna meminta quickstart README dan script `.sh` agar deployment LAN yang sudah disetujui mudah dijalankan. Perubahan ini menyederhanakan operasi existing; arsitektur Docker/HTTPS/MaPic tidak berubah.
+Pengguna meminta quickstart README dan script `.sh` agar deployment LAN yang sudah disetujui mudah dijalankan. Perubahan ini menyederhanakan operasi existing; arsitektur Docker/HTTPS/Image Generation tidak berubah.
 
 ## Pendekatan
 
@@ -20,7 +20,7 @@ Alternatif copy/paste Compose membutuhkan banyak perintah berulang. Wizard krede
 - `export-ca`: salin hanya root certificate publik ke `inkspire-lan-root.crt`; trust/fingerprint tetap manual.
 - Root ditentukan dari lokasi script, sehingga invocation dari direktori lain dan path berspasi tetap benar. Project name `inkspire` konsisten dengan panduan existing.
 - `.env.docker` tidak di-source/eval. Script menunjuk env file milik checkout ini secara eksplisit; override konfigurasi Inkspire dari shell dibersihkan dalam proses script agar file menjadi sumber konfigurasi.
-- OS/context/daemon/config failure keluar nonzero sebelum build/start. Detail parsing config dan env tidak dicetak. Jangan mengklaim startup/status sebagai bukti TLS/MaPic readiness.
+- OS/context/daemon/config failure keluar nonzero sebelum build/start. Detail parsing config dan env tidak dicetak. Jangan mengklaim startup/status sebagai bukti TLS/Image Generation readiness.
 
 ## Verifikasi dan dokumentasi
 

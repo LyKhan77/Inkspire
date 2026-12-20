@@ -4,7 +4,7 @@ Tanggal: 2026-12-20. Branch: `feat/docker-universal`.
 
 ## Tujuan
 
-Deployment Docker Inkspire berjalan sama di Linux, macOS, dan Windows (Docker Engine, Docker Desktop, maupun rootless) tanpa host networking. Browser LAN membuka aplikasi memakai hostname `.local` otomatis, tetap satu origin HTTPS, token MaPic tetap hanya di service `app`.
+Deployment Docker Inkspire berjalan sama di Linux, macOS, dan Windows (Docker Engine, Docker Desktop, maupun rootless) tanpa host networking. Browser LAN membuka aplikasi memakai hostname `.local` otomatis, tetap satu origin HTTPS, token Image Generation tetap hanya di service `app`.
 
 ## Keputusan arsitektur
 

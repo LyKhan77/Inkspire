@@ -5,7 +5,7 @@
 
 <p align="center">
   <strong>Draw freely. Imagine further.</strong><br />
-  Canvas pribadi · Native Excalidraw · Gambar AI melalui MaPic<br />
+  Canvas pribadi · Native Excalidraw · Gambar AI melalui Image Generation<br />
   <a href="WORKFLOW.md">Mulai menggunakan</a> ·
   <a href="ARCHITECTURE.md">Arsitektur</a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -13,11 +13,11 @@
 
 # Inkspire
 
-Canvas pribadi, diagram native Excalidraw, dan gambar AI melalui MaPic. Workspace disimpan lokal; aplikasi langsung membuka canvas tanpa akun.
+Canvas pribadi, diagram native Excalidraw, dan gambar AI melalui layanan Image Generation yang dapat dikonfigurasi (opsional). Workspace disimpan lokal; aplikasi langsung membuka canvas tanpa akun.
 
 Repository: [LyKhan77/Inkspire](https://github.com/LyKhan77/Inkspire).
 
-Dokumentasi: [Architecture](ARCHITECTURE.md), [Workflow](WORKFLOW.md), [Changelog](CHANGELOG.md), [panduan kontributor/agent](AGENTS.md), dan [kontrak MaPic](docs/mapic-contract.md).
+Dokumentasi: [Architecture](ARCHITECTURE.md), [Workflow](WORKFLOW.md), [Changelog](CHANGELOG.md), [panduan kontributor/agent](AGENTS.md), dan [kontrak Image Generation](docs/image-generation-contract.md).
 
 Branding SVG mandiri: [banner README](public/brand/readme-header.svg), [fallback statis](public/brand/readme-header-static.svg), dan [ikon Ink animasi](public/brand/ink-animated.svg). Warna mengikuti light/dark browser; header memilih versi statis saat reduced motion aktif. Animasi dekoratif memakai CSS tanpa JavaScript atau resource eksternal.
 
@@ -47,7 +47,7 @@ Device lain pada Wi-Fi/LAN yang sama dapat membuka Inkspire production melalui H
 
 ## Server Docker LAN
 
-Packaging production tersedia untuk **semua OS** (Linux, macOS, Windows; Docker Engine, Docker Desktop, atau rootless) selama container Linux dapat berjalan. Compose memakai bridge network: companion hanya dapat dijangkau `proxy` di jaringan internal, sedangkan `proxy` Caddy mem-publish satu port HTTPS ke LAN. Konfigurasi runtime memakai `.env.docker`; token MaPic hanya masuk service `app`. Draft tetap per browser, dan trust CA internal tetap dipasang manual pada device.
+Packaging production tersedia untuk **semua OS** (Linux, macOS, Windows; Docker Engine, Docker Desktop, atau rootless) selama container Linux dapat berjalan. Compose memakai bridge network: companion hanya dapat dijangkau `proxy` di jaringan internal, sedangkan `proxy` Caddy mem-publish satu port HTTPS ke LAN. Konfigurasi runtime memakai `.env.docker`; token Image Generation hanya masuk service `app`. Draft tetap per browser, dan trust CA internal tetap dipasang manual pada device.
 
 Ikuti [panduan deployment Docker](docs/docker-deployment.md) untuk transfer source, build, start/stop, sertifikat, hostname, dan rollback. Gate `test:docker` sudah lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native serta acceptance browser/perangkat LAN nyata masih pending. Development tetap memakai `npm run dev`.
 
@@ -69,7 +69,7 @@ notepad .env.docker
 .\scripts\docker.ps1 up
 ```
 
-`init` membuat `.env.docker` private dan mendeteksi hostname LAN otomatis menjadi `INKSPIRE_PUBLIC_ORIGIN=https://<nama-host>.local:8445` (port dari `INKSPIRE_HTTPS_PORT`). Isi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` bila perlu. Resolusi `<nama-host>.local` memakai mDNS OS; jika tidak tersedia, isi origin IPv4 privat eksplisit seperti `https://192.168.1.20:8445` dan sesuaikan `INKSPIRE_HTTPS_PORT`. `init` mempertahankan konfigurasi existing; `up` membangun image dan recreate semua service.
+`init` membuat `.env.docker` private dan mendeteksi hostname LAN otomatis menjadi `INKSPIRE_PUBLIC_ORIGIN=https://<nama-host>.local:8445` (port dari `INKSPIRE_HTTPS_PORT`). Isi `IMAGE_GENERATION_BASE_URL` dan `IMAGE_GENERATION_SERVICE_TOKEN` bila perlu. Resolusi `<nama-host>.local` memakai mDNS OS; jika tidak tersedia, isi origin IPv4 privat eksplisit seperti `https://192.168.1.20:8445` dan sesuaikan `INKSPIRE_HTTPS_PORT`. `init` mempertahankan konfigurasi existing; `up` membangun image dan recreate semua service.
 
 Operasi berikut memakai script yang sama (`docker.sh` atau `docker.ps1`):
 
@@ -81,18 +81,18 @@ Operasi berikut memakai script yang sama (`docker.sh` atau `docker.ps1`):
 
 `export-ca` menghasilkan `inkspire-lan-root.crt`; verifikasi fingerprint dan pasang trust CA secara manual pada device, lalu buka origin HTTPS yang diisi. `down` mempertahankan volume PKI. Menjalankan `up` kembali dapat memutus request generation aktif; tidak ada replay otomatis. Bantuan: `./scripts/docker.sh help` atau `.\scripts\docker.ps1 help`.
 
-## Konfigurasi MaPic
+## Konfigurasi Image Generation
 
-Canvas, draft, file, dan export dapat dipakai tanpa konfigurasi MaPic. Untuk mengaktifkan generation, salin `.env.example` menjadi `.env` lalu isi konfigurasi backend sendiri:
+Canvas, draft, file, dan export dapat dipakai tanpa konfigurasi Image Generation. Untuk mengaktifkan generation, salin `.env.example` menjadi `.env` lalu isi konfigurasi backend sendiri:
 
 | Variable | Kegunaan |
 | --- | --- |
 | `INKSPIRE_PORT` | Port lokal, default `4173` |
 | `INKSPIRE_PUBLIC_ORIGIN` | Opsional, origin HTTPS LAN production; kosong berarti localhost |
-| `MAPIC_BASE_URL` | URL backend MaPic HTTP/HTTPS |
-| `MAPIC_SERVICE_TOKEN` | Kredensial mesin MaPic |
+| `IMAGE_GENERATION_BASE_URL` | URL backend Image Generation HTTP/HTTPS |
+| `IMAGE_GENERATION_SERVICE_TOKEN` | Kredensial mesin Image Generation |
 
-Setelah `.env` diisi atau diubah, hentikan dev dengan `Ctrl+C` lalu jalankan `npm run dev` kembali. Companion membaca konfigurasi saat startup; refresh browser saja tidak memuat nilai baru. `MAPIC_BASE_URL` menunjuk backend MaPic, bukan URL frontend. Token berupa nilai service token, tanpa prefix `Bearer`.
+Setelah `.env` diisi atau diubah, hentikan dev dengan `Ctrl+C` lalu jalankan `npm run dev` kembali. Companion membaca konfigurasi saat startup; refresh browser saja tidak memuat nilai baru. `IMAGE_GENERATION_BASE_URL` menunjuk backend Image Generation, bukan URL frontend. Token berupa nilai service token, tanpa prefix `Bearer`.
 
 `.env` dikecualikan dari Git. Token hanya dibaca companion. Jangan memakai prefix `VITE_`, memasukkan token ke browser, atau membawanya dalam workspace. HTTP LAN tidak mengenkripsi Bearer; gunakan HTTPS atau transport terlindungi pada jaringan yang tidak dipercaya.
 
@@ -122,7 +122,7 @@ Hasil muncul sebagai preview. **Tambahkan ke canvas** membuat gambar native yang
 
 Canvas dapat diedit, disimpan, dan diexport selama menunggu. Menutup panel mempertahankan form/request. Tidak ada retry otomatis, progress persen, cancel GPU, gallery, atau pemulihan hasil lintas reload. Preview yang belum ditambahkan tidak masuk file scene. Reload/disconnect tidak membatalkan GPU; hasil ambigu membutuhkan konfirmasi sebelum percobaan baru karena ada risiko job ganda. Browser dapat memberi peringatan sebelum keluar, tetapi tidak menjamin recovery setelah crash.
 
-Kontrak lengkap: [docs/mapic-contract.md](docs/mapic-contract.md).
+Kontrak lengkap: [docs/image-generation-contract.md](docs/image-generation-contract.md).
 
 ## Flowchart
 
@@ -138,7 +138,7 @@ Jika input valid?:
 
 Cabang memakai tepat dua spasi dan kata kunci Indonesia/English (`Jika`/`If`, `Ya`/`Yes`, `Tidak`/`No`). Label identik digabung, `@label` merujuk node lain untuk merge atau loop, dan `->` atau `→` menyusun urutan. Tab Mermaid menerima subset `flowchart`/`graph` TD/TB/LR dengan bentuk proses, kondisi, dan terminal. Input yang tidak didukung ditolak dengan pesan bernomor baris sebelum preview dibuat; tidak ada teks mentah yang diteruskan ke renderer.
 
-Flowchart bekerja tanpa `.env` atau MaPic. Entri **Mermaid to Excalidraw** bawaan editor dialihkan ke validator yang sama, sehingga tidak ada jalur yang melewati pemeriksaan. Preview hanya gambar: canvas tidak berubah sampai **Tambahkan ke canvas** ditekan, dan satu undo mengembalikan seluruh diagram. Input bertahan di memori halaman selama tab terbuka; salin kode Mermaid sebelum menutup tab atau reload jika ingin menyimpan sumbernya.
+Flowchart bekerja tanpa `.env` atau Image Generation. Entri **Mermaid to Excalidraw** bawaan editor dialihkan ke validator yang sama, sehingga tidak ada jalur yang melewati pemeriksaan. Preview hanya gambar: canvas tidak berubah sampai **Tambahkan ke canvas** ditekan, dan satu undo mengembalikan seluruh diagram. Input bertahan di memori halaman selama tab terbuka; salin kode Mermaid sebelum menutup tab atau reload jika ingin menyimpan sumbernya.
 
 ## Pemeriksaan lokal
 
@@ -151,9 +151,9 @@ npm run test:e2e
 INKSPIRE_TEST_MODE=production npm run test:e2e
 ```
 
-Harness memakai companion `4183`, mock MaPic `4184`, dan token sentinel khusus tes. Port yang terpakai menyebabkan kegagalan; server pengguna tidak dipakai ulang. Tes tidak membaca `.env` operator dan tidak memiliki fallback ke GPU nyata. Production smoke menjalankan entry hasil compilation dengan environment tes eksplisit.
+Harness memakai companion `4183`, mock Image Generation `4184`, dan token sentinel khusus tes. Port yang terpakai menyebabkan kegagalan; server pengguna tidak dipakai ulang. Tes tidak membaca `.env` operator dan tidak memiliki fallback ke GPU nyata. Production smoke menjalankan entry hasil compilation dengan environment tes eksplisit.
 
-Browser yang diuji: Chromium Playwright, viewport 1280×800, 1440×1000, dan 390×844, light/dark. Tes menghasilkan artefak lokal di `output/playwright/`; artefak historis telah dibersihkan dan tidak disertakan dalam repository. Suite otomatis memakai mock. T2I MaPic nyata juga berhasil pada 8 Oktober 2026: HTTP200, PNG1024×1024, 40 steps/CFG1, 34,611 detik; I2I tetap diverifikasi melalui mock.
+Browser yang diuji: Chromium Playwright, viewport 1280×800, 1440×1000, dan 390×844, light/dark. Tes menghasilkan artefak lokal di `output/playwright/`; artefak historis telah dibersihkan dan tidak disertakan dalam repository. Suite otomatis memakai mock. T2I Image Generation nyata juga berhasil pada 8 Oktober 2026: HTTP200, PNG1024×1024, 40 steps/CFG1, 34,611 detik; I2I tetap diverifikasi melalui mock.
 
 Hasil gate, matrix kriteria, dan artifact: [docs/verification.md](docs/verification.md).
 

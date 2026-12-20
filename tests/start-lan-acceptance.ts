@@ -1,7 +1,7 @@
 /**
- * Manual LAN acceptance instance: separate companion, mock MaPic, and Caddy using
+ * Manual LAN acceptance instance: separate companion, mock Image Generation, and Caddy using
  * its own ignored CA. Enabled only for device sign-off; never reads `.env` and
- * never contacts the operator MaPic service or GPU.
+ * never contacts the operator Image Generation service or GPU.
  */
 import { spawn } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
@@ -10,7 +10,7 @@ import { startApp } from '../server/app';
 import { readConfig } from '../server/config';
 import { caddyEnvironment, prepareLAN } from '../server/lan';
 import { readPublicOrigin } from '../server/origin';
-import { startMock, TEST_TOKEN } from './mock-mapic';
+import { startMock, TEST_TOKEN } from './mock-image-generation';
 
 const origin = readPublicOrigin(process.env.INKSPIRE_PUBLIC_ORIGIN);
 if (!origin || !process.env.INKSPIRE_PORT) throw new Error('Explicit LAN origin and upstream port required.');
@@ -20,8 +20,8 @@ const addresses = Object.values(networkInterfaces()).flatMap(items => items ?? [
 const root = resolve('.inkspire-lan/acceptance');
 const file = await prepareLAN(config, root, addresses);
 const mock = await startMock();
-const app = await startApp({ ...config, mapicBaseURL: mock.origin,
-  mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 3_660_000 })
+const app = await startApp({ ...config, imageGenerationBaseURL: mock.origin,
+  imageGenerationServiceToken: TEST_TOKEN, generationTimeoutMs: 3_660_000 })
   .catch(async error => { await mock.close(); throw error; });
 
 const child = spawn('caddy', ['run', '--config', file, '--adapter', 'caddyfile'], {

@@ -3,7 +3,7 @@ import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { startApp } from '../server/app';
 import { readConfig } from '../server/config';
-import { startMock, TEST_TOKEN } from './mock-mapic';
+import { startMock, TEST_TOKEN } from './mock-image-generation';
 
 const closes: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const close of closes.splice(0).reverse()) await close(); });
@@ -13,7 +13,7 @@ async function setup() {
   const mock = await startMock(); closes.push(mock.close);
   const app = await startApp({
     ...readConfig({ INKSPIRE_PUBLIC_ORIGIN: origin }), port: 0,
-    mapicBaseURL: mock.origin, mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 2000,
+    imageGenerationBaseURL: mock.origin, imageGenerationServiceToken: TEST_TOKEN, generationTimeoutMs: 2000,
   });
   closes.push(app.close);
   const upstream = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
@@ -83,8 +83,8 @@ test('container bind host requires production HTTPS origin and listens on all in
   const config = readConfig({ INKSPIRE_BIND_HOST: '0.0.0.0', INKSPIRE_PUBLIC_ORIGIN: origin });
   expect(config.bindHost).toBe('0.0.0.0');
   const mock = await startMock(); closes.push(mock.close);
-  const app = await startApp({ ...config, port: 0, mapicBaseURL: mock.origin,
-    mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 2000 });
+  const app = await startApp({ ...config, port: 0, imageGenerationBaseURL: mock.origin,
+    imageGenerationServiceToken: TEST_TOKEN, generationTimeoutMs: 2000 });
   closes.push(app.close);
   expect(app.origin).toBe(origin);
   expect(app.server.address()).toMatchObject({ address: '0.0.0.0' });
@@ -100,8 +100,8 @@ test('container bind host requires production HTTPS origin and listens on all in
 
 test('localhost default still reports its actual ephemeral port', async () => {
   const mock = await startMock(); closes.push(mock.close);
-  const app = await startApp({ ...readConfig({}), port: 0, mapicBaseURL: mock.origin,
-    mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 2000 });
+  const app = await startApp({ ...readConfig({}), port: 0, imageGenerationBaseURL: mock.origin,
+    imageGenerationServiceToken: TEST_TOKEN, generationTimeoutMs: 2000 });
   closes.push(app.close);
   const port = (app.server.address() as AddressInfo).port;
   expect(app.origin).toBe(`http://127.0.0.1:${port}`);

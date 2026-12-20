@@ -81,7 +81,7 @@ if ($Action -eq 'init') {
   Write-Output "Dibuat: $envFile"
   if ($origin) {
     Write-Output "Origin LAN terdeteksi: $origin"
-    Write-Output 'Isi MAPIC_BASE_URL dan MAPIC_SERVICE_TOKEN bila perlu, lalu jalankan up.'
+    Write-Output 'Isi IMAGE_GENERATION_BASE_URL dan IMAGE_GENERATION_SERVICE_TOKEN bila perlu, lalu jalankan up.'
   } else {
     Write-Output 'Hostname lokal tidak valid untuk mDNS; isi INKSPIRE_PUBLIC_ORIGIN manual lalu jalankan up.'
   }

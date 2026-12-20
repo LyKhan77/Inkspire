@@ -62,7 +62,7 @@ ${bind}  tls internal
 `;
 }
 
-/** Whitelisted environment for the Caddy child: no MaPic token/URL and no operator environment. */
+/** Whitelisted environment for the Caddy child: no Image Generation token/URL and no operator environment. */
 export function caddyEnvironment(env: NodeJS.ProcessEnv, root: string): NodeJS.ProcessEnv {
   const result: NodeJS.ProcessEnv = {};
   for (const key of ['PATH', 'SystemRoot', 'SystemDrive', 'COMSPEC', 'PATHEXT', 'TMPDIR', 'TEMP', 'TMP']) {

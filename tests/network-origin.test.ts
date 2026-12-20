@@ -51,10 +51,10 @@ test('LAN origin is production only', () => {
   expect(readConfig({}, true).origin).toBe('http://127.0.0.1:4173');
 });
 
-test('existing MaPic configuration validation is preserved', () => {
+test('image generation configuration validation is preserved', () => {
   expect(() => readConfig({ INKSPIRE_PORT: '70000' })).toThrow('INKSPIRE_PORT tidak valid.');
-  expect(() => readConfig({ MAPIC_BASE_URL: 'ftp://example.com' }))
-    .toThrow('Konfigurasi URL MaPic tidak valid.');
-  expect(() => readConfig({ MAPIC_SERVICE_TOKEN: 'a\nb' }))
-    .toThrow('Konfigurasi token MaPic tidak valid.');
+  expect(() => readConfig({ IMAGE_GENERATION_BASE_URL: 'ftp://example.com' }))
+    .toThrow('Konfigurasi URL Image Generation tidak valid.');
+  expect(() => readConfig({ IMAGE_GENERATION_SERVICE_TOKEN: 'a\nb' }))
+    .toThrow('Konfigurasi token Image Generation tidak valid.');
 });

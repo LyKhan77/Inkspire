@@ -11,14 +11,14 @@ test('Ink bloom switches both themes while preserving assets, undo and pending A
   await page.getByRole('button', { name: 'AI image', exact: true }).click();
   await page.getByLabel('Prompt', { exact: true }).fill('Tinta tetap berjalan');
   await page.getByRole('button', { name: 'Generate image' }).click();
-  await expect(page.getByText('Menunggu hasil MaPic…', { exact: true })).toBeVisible();
+  await expect(page.getByText('Menunggu hasil Image Generation…', { exact: true })).toBeVisible();
   await toggle.click({ clickCount: 3 });
   await expect(page.locator('.inkspire')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).not.toHaveAttribute('data-ink-transition');
   await expect(page.getByRole('button', { name: 'Aktifkan light mode' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Urungkan', exact: true })).toBeEnabled();
   await expect(page.getByLabel('Prompt', { exact: true })).toHaveValue('Tinta tetap berjalan');
-  await expect(page.getByText('Menunggu hasil MaPic…', { exact: true })).toBeVisible();
+  await expect(page.getByText('Menunggu hasil Image Generation…', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tutup panel AI' }).click();
   await page.getByRole('button', { name: 'Aktifkan light mode' }).click();
   await expect(page.locator('.inkspire')).toHaveAttribute('data-theme', 'light');
@@ -27,7 +27,7 @@ test('Ink bloom switches both themes while preserving assets, undo and pending A
   expect((await mockCalls(request)).length).toBe(1);
   await request.post('http://127.0.0.1:4184/__test/release');
   await page.getByRole('button', { name: 'AI image', exact: true }).click();
-  await expect(page.getByAltText('Hasil MaPic')).toBeVisible();
+  await expect(page.getByAltText('Hasil Image Generation')).toBeVisible();
   await page.getByRole('button', { name: 'Tutup panel AI' }).click();
   await page.getByRole('button', { name: 'Aktifkan dark mode' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-ink-transition');

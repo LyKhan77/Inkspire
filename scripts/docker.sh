@@ -92,7 +92,7 @@ if [[ "$action" == init ]]; then
   printf 'Dibuat: %s\n' "$env_file"
   if [[ -n "$origin" ]]; then
     printf 'Origin LAN terdeteksi: %s\n' "$origin"
-    printf 'Isi MAPIC_BASE_URL dan MAPIC_SERVICE_TOKEN bila perlu, lalu jalankan up.\n'
+    printf 'Isi IMAGE_GENERATION_BASE_URL dan IMAGE_GENERATION_SERVICE_TOKEN bila perlu, lalu jalankan up.\n'
   else
     printf 'Hostname lokal tidak valid untuk mDNS; isi INKSPIRE_PUBLIC_ORIGIN manual lalu jalankan up.\n'
   fi

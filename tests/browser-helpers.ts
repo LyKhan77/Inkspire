@@ -3,7 +3,7 @@ import type { Page, APIRequestContext } from '@playwright/test';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { emptyScene, makePNG } from './fixtures';
-import { TEST_TOKEN } from './mock-mapic';
+import { TEST_TOKEN } from './mock-image-generation';
 export async function ready(page: Page) { await page.goto('/'); await expect(page.getByRole('radio', { name: 'Persegi', exact: true })).toBeVisible(); }
 export async function chooseTheme(page: Page, choice: 'system' | 'light' | 'dark') {
   if (choice === 'system') await page.getByLabel('Ikuti sistem', { exact: true }).check();

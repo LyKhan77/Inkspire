@@ -1,7 +1,7 @@
 /**
  * Real Caddy HTTPS gate for the LAN proxy path. Standalone on purpose: `npm test`
  * must not require the Caddy executable. Everything here stays on loopback, uses
- * its own temporary PKI/storage, and talks to the repository mock MaPic.
+ * its own temporary PKI/storage, and talks to the repository mock Image Generation.
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
@@ -18,7 +18,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { startApp } from '../server/app';
 import { readConfig } from '../server/config';
 import { caddyEnvironment, renderCaddyfile } from '../server/lan';
-import { startMock, TEST_TOKEN } from './mock-mapic';
+import { startMock, TEST_TOKEN } from './mock-image-generation';
 
 const TLS_FAILURES = ['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'SELF_SIGNED_CERT_IN_CHAIN',
   'DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'CERT_SIGNATURE_FAILURE'];
@@ -61,8 +61,8 @@ try {
   const origin = `https://127.0.0.1:${port}`;
   const lanOrigin = `https://192.168.50.20:${port}`;
   const config = readConfig({ INKSPIRE_PUBLIC_ORIGIN: lanOrigin });
-  app = await startApp({ ...config, origin, port: 0, mapicBaseURL: mock.origin,
-    mapicServiceToken: TEST_TOKEN, generationTimeoutMs: 3000 });
+  app = await startApp({ ...config, origin, port: 0, imageGenerationBaseURL: mock.origin,
+    imageGenerationServiceToken: TEST_TOKEN, generationTimeoutMs: 3000 });
   assert.equal(app.origin, origin);
   const upstreamPort = (app.server.address() as AddressInfo).port;
 
@@ -188,7 +188,7 @@ try {
     const response = await send('POST', '/api/ai/generate', patch);
     assert.equal(response.status, 403, `${label} must be rejected explicitly, received ${response.status}`);
   }
-  assert.equal(mock.calls.length, 0, 'rejected requests must never reach MaPic');
+  assert.equal(mock.calls.length, 0, 'rejected requests must never reach Image Generation');
   const wrongHost = await send('GET', '/', { Host: 'evil.example' });
   assert.equal(wrongHost.status, 403, 'frontend route must reject a non-canonical Host');
   assert(!wrongHost.body.includes('<!doctype html'), 'a non-canonical Host must never receive the frontend document');
