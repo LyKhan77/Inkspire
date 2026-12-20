@@ -427,9 +427,10 @@ Host: Windows 10.0.26300, Docker Desktop `28.4.0` (Linux engine, context `deskto
 - Run ketiga dengan `INKSPIRE_DOCKER_TEST_IP=192.168.0.180 INKSPIRE_DOCKER_TEST_IMAGE=inkspire:docker-local npm run test:docker` lulus (18,5 detik): `PASS: Docker bridge TLS, guards, mock T2I/I2I, slot, retained CA and stop`.
 - Setelah perbaikan: `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 20 files/149 tests lulus (5,8 detik). Build Windows kembali menulis `public/notices` platform-specific; direktori dipulihkan ke HEAD setelah verifikasi.
 - `up` ulang untuk menerapkan `extra_hosts`: tiga service berjalan seperti di atas; `https://tuflee.local:8443/` dan via `192.168.0.180` tetap HTTP 200 dengan CA.
+- Headless Chromium (Playwright, `ignoreHTTPSErrors`) membuka `https://tuflee.local:8443/`: HTTP 200, title `Inkspire — Canvas lokal`, `isSecureContext=true`, 2 canvas, tanpa error console. Trust CA browser normal tetap manual; ini hanya membuktikan UI termuat.
 
 ### Keterbatasan
 
-- Trust CA ke Windows/browser belum dipasang (tindakan manual operator); browser GUI/secure context dan reload draft belum diverifikasi pada origin ini.
+- Trust CA ke Windows/browser belum dipasang (tindakan manual operator); browser GUI normal dengan CA tepercaya dan reload draft belum diverifikasi pada origin ini (headless Chromium di atas memakai `ignoreHTTPSErrors`).
 - mDNS lintas device dan firewall Windows belum diverifikasi. `tuflee.local` me-resolve IPv6 link-local, `172.24.16.1` (vEthernet WSL), dan `192.168.0.180` (Wi-Fi); jika device LAN gagal resolve/connect, gunakan origin IPv4 privat eksplisit.
 - `npm run test:lan` (Caddy host mode), E2E browser, MaPic nyata, dan gate host Linux native belum dijalankan.
