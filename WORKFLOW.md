@@ -29,11 +29,11 @@ Jika `.env` belum ada, salin [.env.example](.env.example) menjadi `.env`. Pertah
 | Variable | Pengisian |
 | --- | --- |
 | `INKSPIRE_PORT` | Port lokal, default `4173` |
-| `INKSPIRE_PUBLIC_ORIGIN` | Opsional, HTTPS LAN production seperti `https://192.168.1.20:8443`; kosong berarti localhost |
-| `MAPIC_BASE_URL` | URL backend MaPic HTTP/HTTPS |
-| `MAPIC_SERVICE_TOKEN` | Nilai token service yang sama dengan backend MaPic aktif, tanpa prefix `Bearer` |
+| `INKSPIRE_PUBLIC_ORIGIN` | Opsional, HTTPS LAN production seperti `https://192.168.1.20:8445` atau `https://nama-host.local:8445`; kosong berarti localhost |
+| `IMAGE_GENERATION_BASE_URL` | URL backend Image Generation HTTP/HTTPS |
+| `IMAGE_GENERATION_SERVICE_TOKEN` | Nilai token service yang sama dengan backend Image Generation aktif, tanpa prefix `Bearer` |
 
-Token service berbeda dari JWT pengguna dan Supabase service-role key. Token hanya digunakan companion; jangan memberinya prefix `VITE_` atau memasukkannya ke kode frontend.
+Token service adalah kredensial backend untuk layanan Image Generation dan hanya digunakan companion; jangan memberinya prefix `VITE_` atau memasukkannya ke kode frontend.
 
 Script startup memuat `.env` melalui Node.js `--env-file-if-exists`. Konfigurasi dibaca sekali saat startup, relatif terhadap direktori kerja. Environment shell memiliki prioritas atas file. Setelah perubahan, hentikan companion dengan `Ctrl+C`, lalu jalankan ulang `npm run dev` atau `npm start`. Refresh browser tidak memuat ulang konfigurasi backend. Perilaku loading tersebut mengikuti [dokumentasi CLI Node.js](https://nodejs.org/docs/latest-v24.x/api/cli.html#--env-filefile).
 
@@ -41,7 +41,7 @@ Canvas, draft, import/save, dan export tetap dapat digunakan ketika konfigurasi 
 
 ### Akses LAN opsional
 
-Untuk device lain pada LAN yang sama, isi `INKSPIRE_PUBLIC_ORIGIN` dengan HTTPS dan IPv4 privat host, dan pastikan executable `caddy` ada pada PATH. Persiapkan build dan konfigurasi lebih dulu pada satu terminal:
+Untuk device lain pada LAN yang sama pada mode host, isi `INKSPIRE_PUBLIC_ORIGIN` dengan HTTPS dan IPv4 privat host (origin hostname `.local` memerlukan mode container Docker), dan pastikan executable `caddy` ada pada PATH. Persiapkan build dan konfigurasi lebih dulu pada satu terminal:
 
 ```sh
 npm run build
@@ -62,9 +62,21 @@ Tanpa companion di terminal 1, Caddy tidak memiliki upstream dan aplikasi menjaw
 
 ## Server Docker LAN
 
-Deployment server memakai [panduan Docker LAN](docs/docker-deployment.md). Targetnya Docker Engine Linux native dengan Compose, satu IPv4 privat eksplisit, dan MaPic yang reachable dari host. Salin `deploy/docker.env.example` ke `.env.docker` pada server; env ini runtime-only dan hanya `app` menerima kredensial.
+Deployment Docker memakai [panduan Docker LAN](docs/docker-deployment.md) dan berjalan di Linux, macOS, dan Windows dengan Docker Engine, Docker Desktop, atau rootless. Compose memakai bridge network; hanya `proxy` yang mem-publish port HTTPS, sedangkan `app` tidak dipublikasikan. Konfigurasi runtime `.env.docker` hanya memberi kredensial Image Generation ke `app`.
 
-Quickstart menggunakan `./scripts/docker.sh init`, edit `.env.docker`, lalu `./scripts/docker.sh up`. Helper memvalidasi Docker native/context, membangun image dan recreate semua service pada project `inkspire`. `status`, `down`, `export-ca` dan `help` memakai script yang sama. Init mempertahankan file existing dan membuat file baru mode 0600; stop mempertahankan volume. Trust device manual. Environment tidak di-source/eval dan konfigurasi diambil dari file checkout ini, bukan override Inkspire pada shell. Command Compose manual berikut tetap tersedia:
+Quickstart:
+
+```sh
+./scripts/docker.sh init       # Linux/macOS Bash
+./scripts/docker.sh up
+```
+
+```powershell
+.\scripts\docker.ps1 init      # Windows PowerShell
+.\scripts\docker.ps1 up
+```
+
+`init` membuat `.env.docker` private (mode 0600 pada POSIX), mempertahankan file existing, dan mengisi `INKSPIRE_PUBLIC_ORIGIN` dengan hostname `.local` otomatis dari host (`https://<label>.local:8445`). Isi `IMAGE_GENERATION_BASE_URL` dan `IMAGE_GENERATION_SERVICE_TOKEN`; jika mDNS hostname tidak resolve di device LAN, isi origin IPv4 privat eksplisit dan sesuaikan `INKSPIRE_HTTPS_PORT`. `status`, `down`, `export-ca`, dan `help` memakai script yang sama. Environment tidak di-source/eval dan konfigurasi diambil dari checkout ini, bukan override Inkspire pada shell. Command Compose manual tetap tersedia:
 
 ```sh
 docker compose -p inkspire --env-file .env.docker config --quiet
@@ -75,7 +87,7 @@ docker compose -p inkspire --env-file .env.docker ps --all
 
 Verifikasi `lan-config` exit 0, `app` healthy, dan HTTPS dengan CA/hostname validation. Trust CA device tetap manual. Update environment membutuhkan recreate seluruh service, termasuk penulis config; restart saja tidak cukup. Stop dengan `docker compose -p inkspire --env-file .env.docker down` tanpa `--volumes` agar CA retained. Draft dipindahkan antarorigin melalui export/import `.excalidraw`.
 
-`npm run test:docker` opt-in pada Linux dengan `INKSPIRE_DOCKER_TEST_IP` dan `INKSPIRE_DOCKER_TEST_IMAGE` eksplisit. Harness memakai env fixture, project/volume unik dan mock MaPic; tidak memakai GPU nyata atau env operator. Gate container Linux dan acceptance server/device masih pending. Production host tidak membutuhkan npm/Node host.
+`npm run test:docker` opt-in dengan `INKSPIRE_DOCKER_TEST_IP` dan `INKSPIRE_DOCKER_TEST_IMAGE` eksplisit; harness memakai env fixture, project/volume unik, dan mock Image Generation tanpa GPU nyata atau env operator. Gate lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native dan acceptance browser/perangkat LAN nyata masih pending. Production host tidak membutuhkan npm/Node host.
 
 ## Alur workspace
 
@@ -103,13 +115,13 @@ Tema mengikuti OS secara default. Klik ikon Ink kiri header untuk mengganti Ligh
 2. Isi prompt nonempty, maksimal 2000 Unicode code points.
 3. Opsional: upload PNG/JPEG atau pilih objek canvas lalu gunakan **Dari seleksi canvas**. Maksimal 10 referensi; aplikasi menyiapkan salinan sesuai batas layanan.
 4. Opsional: atur **Lanjutan**. Default 40 steps, CFG 1, resolusi 1024. CFG di atas 1 membutuhkan negative prompt untuk guidance.
-5. Klik **Generate image**. Prompt dan referensi dikirim ke MaPic melalui companion.
+5. Klik **Generate image**. Prompt dan referensi dikirim ke Image Generation melalui companion.
 6. Tunggu hasil. Canvas tetap dapat dipakai dan panel dapat ditutup tanpa membatalkan request.
 7. Pilih **Tambahkan ke canvas** atau **Unduh PNG** setelah preview muncul.
 
 Gambar pada canvas dapat di-undo, ikut autosave, dan masuk file workspace. Jika workspace sudah berubah sejak generation dimulai, insertion meminta konfirmasi target.
 
-Preview, prompt, dan referensi AI hanya berada dalam memori halaman. Tambahkan atau unduh hasil sebelum reload, menutup halaman, atau mengganti preview. Belum ada galeri hasil generation. Jalur service MaPic tidak membuat history atau upload Supabase untuk request ini.
+Preview, prompt, dan referensi AI hanya berada dalam memori halaman. Tambahkan atau unduh hasil sebelum reload, menutup halaman, atau mengganti preview. Belum ada galeri hasil generation. Inkspire tidak menyimpan history atau upload hasil generation di luar yang ditambahkan ke canvas/file workspace.
 
 ### Arti lokasi penyimpanan
 
@@ -125,7 +137,7 @@ Penyimpanan terpisah berdasarkan profil browser dan origin, bukan akun. Menghapu
 
 ## Alur Flowchart
 
-1. Buka **More Tools** (ikon tiga titik di toolbar editor) lalu pilih **Flowchart**. Entri ini tidak memakai AI, API key, atau konfigurasi MaPic.
+1. Buka **More Tools** (ikon tiga titik di toolbar editor) lalu pilih **Flowchart**. Entri ini tidak memakai AI, API key, atau konfigurasi Image Generation.
 2. Pada tab **Teks langkah**, tulis satu langkah per baris. **Muat contoh** mengisi contoh Indonesia.
 3. Pilih **Arah flowchart** (Atas ke bawah atau Kiri ke kanan), lalu klik **Buat preview**.
 4. Periksa preview dan warning struktur. Klik **Tambahkan ke canvas** untuk menyisipkan sebagai elemen native; canvas tidak berubah sebelum tombol ini ditekan.
@@ -206,8 +218,8 @@ Untuk perubahan perilaku, jalankan pemeriksaan terarah pada area yang diubah. Se
 
 ```sh
 npm run typecheck
-npm test
 npm run build
+npm test
 npx playwright install chromium
 npm run test:e2e
 INKSPIRE_TEST_MODE=production npm run test:e2e
@@ -238,37 +250,37 @@ Harness memakai port `4183` untuk app dan `4184` untuk mock. Port yang sedang di
 
 Screenshot, trace, dan log lokal berada di `output/` serta direktori laporan tes yang dikecualikan dari Git. [Verifikasi](docs/verification.md) mencatat hasil pemeriksaan historis; hasil tersebut bukan pengganti menjalankan gate untuk perubahan baru.
 
-Untuk tes MaPic nyata, gunakan app dengan konfigurasi backend sendiri dan lakukan generation secara eksplisit. HTTP200 health/status ready hanya membuktikan kesiapan model; autentikasi service dan hasil generation perlu diperiksa terpisah. Hindari retry ketika timeout/disconnect membuat hasil belum diketahui, karena job GPU sebelumnya dapat tetap berjalan.
+Untuk tes Image Generation nyata, gunakan app dengan konfigurasi backend sendiri dan lakukan generation secara eksplisit. HTTP200 health/status ready hanya membuktikan kesiapan model; autentikasi service dan hasil generation perlu diperiksa terpisah. Hindari retry ketika timeout/disconnect membuat hasil belum diketahui, karena job GPU sebelumnya dapat tetap berjalan.
 
 ## Troubleshooting
 
 | Gejala | Pemeriksaan dan tindakan |
 | --- | --- |
-| `SERVICE_UNCONFIGURED` | Isi kedua variable MaPic dalam `.env` root, periksa override environment shell, lalu restart companion |
-| `MAPIC_401` / pesan autentikasi | Samakan token lokal dengan `MAPIC_SERVICE_TOKEN` backend MaPic yang benar-benar aktif; gunakan nilai tanpa prefix `Bearer`, lalu restart companion |
-| `MAPIC_503` | Service MaPic belum diaktifkan atau layanan tidak tersedia; periksa konfigurasi operator MaPic |
+| `SERVICE_UNCONFIGURED` | Isi kedua variable Image Generation dalam `.env` root, periksa override environment shell, lalu restart companion |
+| `IMAGE_GENERATION_401` / pesan autentikasi | Samakan token lokal dengan `IMAGE_GENERATION_SERVICE_TOKEN` backend Image Generation yang benar-benar aktif; gunakan nilai tanpa prefix `Bearer`, lalu restart companion |
+| `IMAGE_GENERATION_503` | Service Image Generation belum diaktifkan atau layanan tidak tersedia; periksa konfigurasi operator Image Generation |
 | `REQUEST_ACTIVE` | Companion masih memiliki request aktif; tunggu hasil/deadline sebelum percobaan baru |
-| HTTP429 | Antrean MaPic penuh; coba manual setelah layanan tersedia |
+| HTTP429 | Antrean Image Generation penuh; coba manual setelah layanan tersedia |
 | Timeout/koneksi terputus, hasil belum diketahui | Periksa layanan; generation mungkin masih berjalan. Jangan langsung mengirim ulang |
 | Draft tampak hilang | Pastikan profil browser serta scheme/hostname/port sama; buka cadangan `.excalidraw` bila tersedia |
 | Draft gagal dibaca/ditulis | Ikuti recovery atau Simpan file; jangan menghapus data browser sebelum membuat cadangan yang bisa disimpan |
 | Port 4173 sedang dipakai | Hentikan companion yang Anda jalankan sebelumnya, atau pilih port lain dengan konsekuensi storage origin berbeda |
 | E2E tidak mulai | Pastikan 4183/4184 bebas, Chromium terinstal, dan build tersedia untuk mode production |
 
-Untuk MaPic berbasis Docker, perubahan token pada file environment server perlu diterapkan dengan recreate backend sesuai panduan deployment MaPic; restart container saja tidak memuat ulang `env_file`. Setelah itu samakan konfigurasi Inkspire. Operasi server tersebut berada di proyek MaPic.
+Untuk layanan Image Generation berbasis Docker, perubahan token pada file environment layanan perlu diterapkan dengan recreate backend sesuai panduan deployment layanan tersebut; restart container saja tidak memuat ulang `env_file`. Setelah itu samakan konfigurasi Inkspire. Operasi server layanan Image Generation berada di luar proyek ini.
 
 ## Persiapan repository GitHub
 
-Repository tujuan adalah [LyKhan77/Inkspire](https://github.com/LyKhan77/Inkspire), dengan remote Git `https://github.com/LyKhan77/Inkspire.git`. Aturan kontributor dan coding agent tersedia di [AGENTS.md](AGENTS.md).
+Repository tujuan adalah [LyKhan77/Inkspire](https://github.com/LyKhan77/Inkspire), dengan remote Git `https://github.com/LyKhan77/Inkspire.git`. Panduan kontributor tersedia di [CONTRIBUTING.md](CONTRIBUTING.md), kebijakan keamanan di [SECURITY.md](SECURITY.md), perilaku komunitas di [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), dan aturan khusus coding agent di [AGENTS.md](AGENTS.md).
 
-Dokumentasi utama adalah [README](README.md), [Architecture](ARCHITECTURE.md), dokumen ini, [Changelog](CHANGELOG.md), [kontrak MaPic](docs/mapic-contract.md), dan [Third-party notices](THIRD_PARTY_NOTICES.md).
+Dokumentasi utama adalah [README](README.md), [Architecture](ARCHITECTURE.md), dokumen ini, [Changelog](CHANGELOG.md), [kontrak Image Generation](docs/image-generation-contract.md), dan [Third-party notices](THIRD_PARTY_NOTICES.md).
 
 - Sertakan source, tests, konfigurasi, scripts, `package.json`, `package-lock.json`, dokumentasi, dan aset/font/notice publik yang dibutuhkan aplikasi.
-- Pertahankan `.env.example` dengan nilai MaPic kosong. [.gitignore](.gitignore) mengecualikan `.env`, dependency/build, `temp/`, state tooling, serta artefak tes lokal.
+- Pertahankan `.env.example` dengan nilai Image Generation kosong. [.gitignore](.gitignore) mengecualikan `.env`, dependency/build, `temp/`, state tooling, serta artefak tes lokal.
 - Plan tidak boleh di-commit. `docs/plans/` dan `docs/superpowers/plans/` dikecualikan dari Git; simpan spesifikasi baru di `docs/superpowers/specs/`. Pertahankan catatan historis yang sudah ada tanpa membuat duplikat.
 - Jangan memasukkan token, URL operator yang bersifat privat, log sensitif, atau file workspace pribadi ke repository. Jika suatu file sudah pernah tracked, penambahan rule ignore saja tidak menghapusnya dari tracking/history.
 - Artefak di `output/` diabaikan Git dan dapat dibersihkan setelah pemeriksaan. Dokumen verifikasi mempertahankan catatan hasil historis; untuk evidence di GitHub, lampirkan artefak yang sudah diperiksa secara terpisah.
 - Pertahankan [LICENSE](LICENSE) Apache-2.0 dan [Third-party notices](THIRD_PARTY_NOTICES.md). Komponen pihak ketiga mengikuti lisensinya masing-masing.
 - Catat perubahan berikutnya pada bagian **Unreleased** di changelog. Saat membuat release, pindahkan perubahan tersebut ke heading versi dan tanggal yang benar, serta sinkronkan versi package/lock.
 
-CI GitHub belum ditetapkan oleh panduan ini. Jalankan gate lokal dan tinjau isi file yang akan dikirim sebelum push.
+Repository tidak menyertakan workflow CI; jalankan gate lokal yang relevan dan tinjau isi file sebelum push. Dependabot memantau npm dan GitHub Actions secara mingguan; gate Docker dan Caddy host tetap opt-in di lokal.

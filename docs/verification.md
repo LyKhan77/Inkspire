@@ -15,7 +15,7 @@ Artefak lokal historis telah dibersihkan sebelum push repository. Hasil di bawah
 | `rtk proxy env INKSPIRE_TEST_MODE=production npm run test:e2e` | Exit 0; 20 tests, 23.2 detik |
 | `npm ci`, `npm ls --all`, audit instalasi | Instalasi/tree valid; audit 0 temuan |
 
-Build terakhir juga dijalankan dengan `MAPIC_SERVICE_TOKEN` sentinel khusus tes. Scan seluruh file `dist/` dan file workspace unduhan di `output/workspaces/` tidak menemukan sentinel. Request browser tidak memiliki Authorization; companion→mock memiliki Bearer yang diharapkan. Token operator tidak dibaca untuk pemeriksaan ini.
+Build terakhir juga dijalankan dengan `IMAGE_GENERATION_SERVICE_TOKEN` sentinel khusus tes. Scan seluruh file `dist/` dan file workspace unduhan di `output/workspaces/` tidak menemukan sentinel. Request browser tidak memiliki Authorization; companion→mock memiliki Bearer yang diharapkan. Token operator tidak dibaca untuk pemeriksaan ini.
 
 Log build dan browser terakhir: build (`output/build.log`), dev (`output/dev-e2e.log`), production (`output/production-e2e.log`). Artifact lokal dikecualikan dari Git. Build tetap memberi warning chunk native di atas 500 kB; entry sekitar 1.37 MB dan chunk subset font sekitar 1.82 MB sebelum gzip.
 
@@ -29,7 +29,7 @@ Log build dan browser terakhir: build (`output/build.log`), dev (`output/dev-e2e
 | File native beraset round trip | `ai-insertion.e2e.ts`, multi-image import/save/reload di `workspace.e2e.ts` |
 | Storage dan import failures/races | `draft.test.ts`, `autosave.test.ts`, read/quota injections di `lifecycle.e2e.ts` |
 | Guard replace dan export | Simpan/ganti/batal, shortcut/drop; PNG/SVG penuh/seleksi, embedded images/fonts |
-| T2I/I2I, batas input dan error | `request.test.ts`, `images.test.ts`, `mapic.test.ts`, `references.e2e.ts` |
+| T2I/I2I, batas input dan error | `request.test.ts`, `images.test.ts`, `image-generation.test.ts`, `references.e2e.ts` |
 | Tidak duplikasi/retry/progress palsu | Double-click counter 1; timeout/disconnect; explicit held mock dan 409 setelah reconnect |
 | Preview/insertion/correct target | Scene sebelum/sesudah insertion; hash race guard; target confirmation dan Batal |
 | Reload tanpa resubmit/recovery palsu | Held request tetap aktif di companion, draft pulih, preview tidak dipulihkan |
@@ -61,11 +61,11 @@ Ikon tool aktif tetap terbaca; header drawer dan tombol tutup tetap terlihat saa
 
 ## Batas hasil
 
-Integrasi MaPic T2I/I2I terbukti melalui mock, bukan GPU nyata. Konfigurasi backend asli dan smoke GPU perlu langkah tersendiri. License repository belum dipilih; notice dependency/font disertakan. MCP, perubahan MaPic, Git init/commit/push, subagent, dan publikasi tidak dilakukan.
+Integrasi Image Generation T2I/I2I terbukti melalui mock, bukan GPU nyata. Konfigurasi backend asli dan smoke GPU perlu langkah tersendiri. License repository belum dipilih; notice dependency/font disertakan. MCP, perubahan Image Generation, Git init/commit/push, subagent, dan publikasi tidak dilakukan.
 
 ## Review UI — 8 Oktober 2026
 
-Scope: outline pilihan properti teks/guratan, pilihan Indonesia/English, setup MaPic melalui `.env` yang diisi pengguna, dan preview tema dahulu. Tema header aplikasi menunggu pilihan A/B/C; prototype tersedia di `/previews/ink-theme.html`.
+Scope: outline pilihan properti teks/guratan, pilihan Indonesia/English, setup Image Generation melalui `.env` yang diisi pengguna, dan preview tema dahulu. Tema header aplikasi menunggu pilihan A/B/C; prototype tersedia di `/previews/ink-theme.html`.
 
 | Gate | Hasil aktual |
 | --- | --- |
@@ -82,7 +82,7 @@ Outline native aktif mengikuti pilihan warna/font/ukuran/perataan/guratan, tampi
 
 Preview SVG/CSS menguji ketiga animasi dua arah, klik cepat tanpa layer tertinggal, Space/fokus keyboard, reduced motion, dan mobile. Light (`output/playwright/ink-theme-preview-light.png`), dark (`output/playwright/ink-theme-preview-dark.png`), mobile (`output/playwright/ink-theme-preview-mobile.png`). Screenshot aplikasi final: properti light (`output/playwright/review-text-light.png`), properti dark (`output/playwright/review-text-dark.png`), English mobile (`output/playwright/review-english-mobile.png`).
 
-Backend sudah memiliki alur companion→MaPic. Template `.env` kosong dibuat secara eksklusif tanpa menimpa file yang ada; pengguna mengisi `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` sendiri, lalu restart dev. Nilai kredensial operator dan `temp/image-gen.txt` tidak dibaca. Semua generation tes memakai mock, tanpa GPU nyata. Red regression bahasa mereproduksi pilihan yang belum tersedia; outline direproduksi lewat audit browser sebelum CSS. Prototype mendapat regression setelah implementasi.
+Backend sudah memiliki alur companion→Image Generation. Template `.env` kosong dibuat secara eksklusif tanpa menimpa file yang ada; pengguna mengisi `IMAGE_GENERATION_BASE_URL` dan `IMAGE_GENERATION_SERVICE_TOKEN` sendiri, lalu restart dev. Nilai kredensial operator dan `temp/image-gen.txt` tidak dibaca. Semua generation tes memakai mock, tanpa GPU nyata. Red regression bahasa mereproduksi pilihan yang belum tersedia; outline direproduksi lewat audit browser sebelum CSS. Prototype mendapat regression setelah implementasi.
 
 ## Integrasi tema A — 8 Oktober 2026
 
@@ -103,11 +103,11 @@ Artifact aplikasi production: bloom desktop (`output/playwright/ink-header-1280-
 
 Tiga regression header mula-mula gagal karena tombol belum tersedia, lalu lulus setelah integrasi. Pemeriksaan reduced motion dibatasi pada animasi Ink/View Transition karena editor memiliki animasi native lain. Chromium diuji; browser tanpa API memakai fallback instan, bukan klaim seluruh browser sudah diuji. Generation tetap memakai mock; kredensial operator, GPU nyata, Git/publikasi dan subagent tidak dipakai.
 
-## Generation MaPic nyata — 8 Oktober 2026
+## Generation Image Generation nyata — 8 Oktober 2026
 
-Pengguna mengizinkan generation GPU nyata hingga berhasil. Companion dan panggilan langsung awalnya ditolak HTTP401 (`Invalid service token`). Token `.env` Inkspire berbeda dari token runtime container backend MaPic; nilainya disamakan melalui SSH read-only, tanpa dicetak atau mengubah server MaPic. Companion dimulai kembali agar memuat konfigurasi baru.
+Pengguna mengizinkan generation GPU nyata hingga berhasil. Companion dan panggilan langsung awalnya ditolak HTTP401 (`Invalid service token`). Token `.env` Inkspire berbeda dari token runtime container backend Image Generation; nilainya disamakan melalui SSH read-only, tanpa dicetak atau mengubah server Image Generation. Companion dimulai kembali agar memuat konfigurasi baru.
 
-Tes melalui tombol **Generate image** di app nyata menghasilkan HTTP200 dengan satu request,40steps/CFG1/resolusi1024, dalam **34,611detik**. Preview termuat1024×1024 dan **Unduh PNG** berhasil. PNG1.301.945bytes lolos validasi/decode penuh companion. Hasil PNG (`output/mapic-live-generation.png`), bukti UI (`output/playwright/mapic-live-success.png`), metadata tersanitasi (`output/mapic-live-check.json`).
+Tes melalui tombol **Generate image** di app nyata menghasilkan HTTP200 dengan satu request,40steps/CFG1/resolusi1024, dalam **34,611detik**. Preview termuat1024×1024 dan **Unduh PNG** berhasil. PNG1.301.945bytes lolos validasi/decode penuh companion. Hasil PNG (`output/image-generation-live.png`), bukti UI (`output/playwright/image-generation-live-success.png`), metadata tersanitasi (`output/image-generation-live-check.json`).
 
 Tidak ada perubahan source pada diagnosis ini, sehingga gate source sebelumnya tidak diulang. Verifikasi nyata ini mencakup T2I; I2I tetap memiliki bukti suite mock. Token hanya berada dalam konfigurasi backend lokal; tidak disalin ke artifact atau dokumen.
 
@@ -251,7 +251,7 @@ Kedua mutasi hanya berlaku pada working diff, dijalankan pada working diff, lalu
 - Slot generation global per companion: request kedua 409 `REQUEST_ACTIVE` dan jumlah call mock tidak bertambah.
 - Path privat `/.inkspire-lan/Caddyfile`, `/.inkspire-lan/data/pki/authorities/local/root.key`, dan `/.env` tetap 404.
 - CLI: IP tidak terpasang keluar nonzero dengan `IP LAN tidak terpasang pada host.` dan tidak menulis folder `.inkspire-lan`; argument tak dikenal keluar nonzero; konfigurasi localhost keluar nonzero dengan `Konfigurasi LAN production diperlukan.`; tanpa Caddy di PATH, `lan:serve` keluar 1 dengan pesan ringkas; `--write-only` keluar 0 tanpa menjalankan Caddy. Folder `.inkspire-lan` ditulis mode `0700` dan Caddyfile mode `0600`.
-- Child Caddy menerima environment whitelist: `MAPIC_BASE_URL`, `MAPIC_SERVICE_TOKEN`, dan secret lain tidak ikut; `XDG_DATA_HOME`/`XDG_CONFIG_HOME` diarahkan ke `.inkspire-lan`.
+- Child Caddy menerima environment whitelist: `IMAGE_GENERATION_BASE_URL`, `IMAGE_GENERATION_SERVICE_TOKEN`, dan secret lain tidak ikut; `XDG_DATA_HOME`/`XDG_CONFIG_HOME` diarahkan ke `.inkspire-lan`.
 - `git check-ignore` mengonfirmasi `.inkspire-lan/Caddyfile` dan `.inkspire-lan/data/pki/authorities/local/root.key` tidak pernah masuk Git.
 
 ### Sign-off perangkat nyata — pending
@@ -283,7 +283,7 @@ Review 8 Oktober menyatakan REQUEST CHANGES: gate Caddy nyata gagal karena HTTP 
 
 ### Root cause kegagalan gate, dan bukti pemisahan lapisan
 
-- Tanpa fallback, Caddy menjawab Host non-kanonis dengan 200 kosong. Ini kegagalan proxy (bukan bypass generation): request tidak pernah mencapai MaPic.
+- Tanpa fallback, Caddy menjawab Host non-kanonis dengan 200 kosong. Ini kegagalan proxy (bukan bypass generation): request tidak pernah mencapai Image Generation.
 - Setelah fallback ditambahkan, harness sempat gagal dengan `write EPROTO ... tlsv1 alert internal error`. Probe terisolasi membuktikan penyebabnya ada di klien Node: `https.request` menurunkan SNI dari header Host ketika `servername` tidak di-pin (`sni="evil.example"` pada koneksi ke IP literal), sehingga handshake gagal karena Caddy tidak punya certificate untuk nama itu — bukan uji routing proxy. Koneksi dengan SNI kosong dan Host asing menerima 403, dan client independen `curl -H 'Host: evil.example'` juga menerima 403 (exit 0) dengan verifikasi CA dan hostname.
 - Harness kini mem-pin SNI kosong (perilaku browser pada IP literal) dan menambahkan assertion terpisah: SNI asing harus gagal pada handshake (`rejects`, tanpa respons HTTP sama sekali). `rejectUnauthorized` tetap `true`, `checkServerIdentity` tetap memeriksa cert `127.0.0.1`, dan tidak ada assertion yang menerima 200 bebas.
 
@@ -299,7 +299,7 @@ Review 8 Oktober menyatakan REQUEST CHANGES: gate Caddy nyata gagal karena HTTP 
 | Assert path privat 404, asset statis 200 melalui TLS, satu call mock generation | Lulus |
 | Tanpa Caddy pada PATH (`rtk npm run test:lan`) | Exit 1 dengan `Caddy executable required for test:lan`; fixture dibersihkan |
 
-Versi dan integritas runtime: Node `v24.17.0` (`/Users/leekhan/.nvm/versions/node/v24.17.0/bin/node`), Caddy `v2.11.7 h1:yj0Y4fYZGPkSvibBJ1sTWE33xC0fxztVyXEW5iIdUT4=`. Binary sementara dipakai dari direktori kerja review (`/private/tmp/inkspire-caddy-tool/caddy`, SHA-256 `0d746e47f39d9706883b3633bf419feb25973e6caaa8eabbf5b44421d59e3973`); archive `caddy_2.11.7_mac_arm64.tar.gz` SHA-256 `cda3030e5d5b13eb9f0b6fb541037f633bddd958c070c5f561d7a5cccb581665` dan hasil ekstraksi byte-identik dengan binary yang dijalankan. Tidak ada instalasi global, tidak ada perubahan trust store OS, tidak ada firewall, tidak ada `.env` pengguna yang dibaca.
+Versi dan integritas runtime: Node `v24.17.0` (`<home>/.nvm/versions/node/v24.17.0/bin/node`), Caddy `v2.11.7 h1:yj0Y4fYZGPkSvibBJ1sTWE33xC0fxztVyXEW5iIdUT4=`. Binary sementara dipakai dari direktori kerja review (`/private/tmp/inkspire-caddy-tool/caddy`, SHA-256 `0d746e47f39d9706883b3633bf419feb25973e6caaa8eabbf5b44421d59e3973`); archive `caddy_2.11.7_mac_arm64.tar.gz` SHA-256 `cda3030e5d5b13eb9f0b6fb541037f633bddd958c070c5f561d7a5cccb581665` dan hasil ekstraksi byte-identik dengan binary yang dijalankan. Tidak ada instalasi global, tidak ada perubahan trust store OS, tidak ada firewall, tidak ada `.env` pengguna yang dibaca.
 
 Harness juga memperbaiki dua kerentanan flake: pembacaan CA sekarang menunggu file muncul (sebelumnya bisa `ENOENT` karena Caddy membuat CA secara asinkron), dan guard `spawnError`/exit code digabung ke satu fungsi agar poll loop tidak balapan dengan state child.
 
@@ -315,16 +315,16 @@ Setiap mutasi langsung dipulihkan; SHA-256 `server/lan.ts` dan `tests/network-ca
 
 ### Bukti runtime CLI foreground/shutdown — 9 Oktober
 
-Sebelumnya klaim shutdown hanya bersandar pada cleanup child di harness TLS. Empat run CLI aktual kini tercatat, semuanya proses milik tes, environment eksplisit tanpa `.env` (kompanion dijalankan langsung dari `dist-server`), MaPic diarahkan ke loopback tertutup atau mock repo:
+Sebelumnya klaim shutdown hanya bersandar pada cleanup child di harness TLS. Empat run CLI aktual kini tercatat, semuanya proses milik tes, environment eksplisit tanpa `.env` (kompanion dijalankan langsung dari `dist-server`), Image Generation diarahkan ke loopback tertutup atau mock repo:
 
 | Run | Susunan | Hasil |
 | --- | --- | --- |
 | 1 | `lan:serve` tanpa companion, listener LAN `192.168.2.39:18443` | `GET /` → 502 dengan `server: Caddy`; membuktikan companion harus berjalan lebih dulu (R3). SIGINT → CLI exit 0 dalam 0,5 s; 0 proses Caddy tersisa; 0 listener |
 | 2 | companion (terminal 1, cwd repo agar `dist` terbaca) + `lan:serve` (terminal 2, cwd fixture terisolasi) | `GET /` → 200 document; `Host: evil.example` → 403 `server: Caddy`; path privat → 404; font → 200; SIGINT kedua proses → exit 0, listener lepas |
 | 3 | sama, endpoint API | `POST /api/ai/generate` Origin asing → 403 `LOCAL_ONLY`; Host asing → 403 kosong dari Caddy; `Origin http://` → 403 `LOCAL_ONLY`; token tidak muncul di log (0 occ) |
-| 4 | companion + mock MaPic repo (loopback) | `POST /api/ai/generate` origin kanonis → 200 dengan `b64_json`, satu call ke mock dengan `Authorization` Bearer, 0 kebocoran token ke client |
+| 4 | companion + mock Image Generation repo (loopback) | `POST /api/ai/generate` origin kanonis → 200 dengan `b64_json`, satu call ke mock dengan `Authorization` Bearer, 0 kebocoran token ke client |
 
-Seluruh run memakai port tinggi tidak baku (18443–18445) dan hanya mengirim sinyal ke PID yang dimulai run tersebut; setelah tiap run `lsof` dan `pgrep` menunjukkan 0 listener dan 0 proses Caddy. Listener LAN dibuka selama beberapa detik sesuai desain `lan:serve` yang diuji, tanpa trust OS dan tanpa MaPic nyata. Run 2 juga mengoreksi asumsi test awal: companion melayani `dist` relatif terhadap direktori kerja, sehingga `npm start` memang harus dari root repo seperti ditulis di WORKFLOW.
+Seluruh run memakai port tinggi tidak baku (18443–18445) dan hanya mengirim sinyal ke PID yang dimulai run tersebut; setelah tiap run `lsof` dan `pgrep` menunjukkan 0 listener dan 0 proses Caddy. Listener LAN dibuka selama beberapa detik sesuai desain `lan:serve` yang diuji, tanpa trust OS dan tanpa Image Generation nyata. Run 2 juga mengoreksi asumsi test awal: companion melayani `dist` relatif terhadap direktori kerja, sehingga `npm start` memang harus dari root repo seperti ditulis di WORKFLOW.
 
 ### Suite regresi pada state ini
 
@@ -359,7 +359,7 @@ Compose validation memakai env fixture dengan sentinel saja dan override `INKSPI
 
 ### Checkpoint yang masih pending
 
-Build image Linux dan probe Node 24/non-root/Sharp/compiled paths belum dijalankan. `npm run test:docker` telah dibuat untuk menguji actual host interface, volume UID bootstrap, HTTPS/CA, mock T2I/I2I, satu slot, token isolation, stop dan CA retention, tetapi belum mendapat runtime Linux yang diotorisasi. Test container tidak dapat diganti oleh syntax Compose atau gate Caddy loopback macOS. Deployment server dan sign-off browser/device nyata juga pending; MaPic nyata memerlukan instruksi terpisah.
+Build image Linux dan probe Node 24/non-root/Sharp/compiled paths belum dijalankan. `npm run test:docker` telah dibuat untuk menguji actual host interface, volume UID bootstrap, HTTPS/CA, mock T2I/I2I, satu slot, token isolation, stop dan CA retention, tetapi belum mendapat runtime Linux yang diotorisasi. Test container tidak dapat diganti oleh syntax Compose atau gate Caddy loopback macOS. Deployment server dan sign-off browser/device nyata juga pending; Image Generation nyata memerlukan instruksi terpisah.
 
 Operasi dan rollback: [deployment Docker](docker-deployment.md). Native execution report: `temp/prompt/inkspire-docker-deployment-execution-report.md` (ignored). Historical spec/plan tetap dipertahankan; checkpoint ini mencatat progres tanpa mengubah catatan perencanaan.
 
@@ -380,3 +380,88 @@ README sekarang memuat langkah langsung melalui `scripts/docker.sh`: init privat
 Fixtures menjalankan Bash dengan Docker/uname palsu pada PATH terisolasi dan temp directory berspasi. Tes membuktikan private mode 0600 dan existing config retained, extra-arg/OS/context/rootless/Desktop rejection, config error tidak membocorkan sentinel, env tidak dieksekusi sebagai shell, root checkout dan project konsisten, ambient Inkspire overrides diabaikan, build/recreate/status sequence, stop tanpa --volumes dan export hanya root.crt. Path macOS /var vs /private/var dinormalisasi pada fixture agar assertion menggunakan physical path yang sama dengan script.
 
 Tidak ada Docker daemon startup, container/listener LAN, env operator, generation GPU nyata, deployment, trust installation, push atau merge pada tugas ini. Regression aplikasi/browser sebelumnya tidak diulang karena helper tidak mengubah source aplikasi/build; hasil lama tetap historis. Gate image/container Linux dan server/device acceptance belum dijalankan.
+
+
+## Docker universal dan hostname `.local` — 20 Desember 2026
+
+Branch `feat/docker-universal`. Implementasi dan spesifikasi ada pada `docs/superpowers/specs/2026-12-20-universal-docker-lan-hostname-design.md` (plan tetap ignored). Perubahan: origin `.local` canonical, `INKSPIRE_BIND_HOST=0.0.0.0` hanya untuk production HTTPS container, Caddy container mode tanpa `bind` host, Compose bridge network dengan hanya `proxy` yang mem-publish HTTPS, helper Bash/PowerShell dengan origin hostname `.local` otomatis dari host, serta pembaruan kontrak/dokumentasi.
+
+Verifikasi dijalankan pada Windows 10.0.26300 dengan Node `v26.15.0` (di luar requirement `node >=24 <25` proyek; hasil ini bukan pengganti gate Node 24 pada macOS/Linux), Windows PowerShell 5.1/PowerShell 7, Git Bash, dan Docker CLI/Compose yang dapat memvalidasi config. Daemon Docker Desktop tidak aktif; Caddy tidak terpasang. Tidak ada generation Image Generation nyata, perubahan trust store, firewall, atau startup Docker daemon.
+
+| Pemeriksaan | Hasil aktual |
+| --- | --- |
+| `rtk npm run typecheck` | Client/server/tests exit 0 |
+| `rtk npm test` | Exit 0 — 20 files, 149 tests lulus (~5,6 detik), termasuk origin `.local`, bind host, renderer/CLI container mode, helper Bash, dan helper PowerShell |
+| `rtk npm run build` | Exit 0; warning chunk besar/ineffective dynamic import existing. Build Windows menulis ulang notice platform-specific di `public/notices`; working tree `public/` dipulihkan ke HEAD setelah run (tidak ada artefak platform ikut perubahan) |
+| `bash -n scripts/docker.sh`; `bash scripts/docker.sh help` | Exit 0; script dinormalisasi LF dan `.gitattributes` menetapkan `*.sh text eol=lf` |
+| `tests/docker-script.test.ts` | Lulus dalam suite penuh; fixture fake Docker membuktikan init origin `.local` otomatis (termasuk deteksi `scutil` macOS), origin kosong untuk label invalid, existing config retained, macOS/Docker Desktop/rootless/remote context diterima di mode universal, daemon failure sanitized, config failure tidak membocorkan sentinel, env tidak dieksekusi, urutan build/recreate, stop retained, status, export hanya `root.crt` |
+| `tests/docker-script-powershell.test.ts` | 4 lulus memakai Windows PowerShell (`powershell`) hasil deteksi; help, init origin `.local`, argumen invalid, dan urutan Compose |
+| Parser PowerShell | `docker.ps1` lolos parser AST; `powershell.exe -ExecutionPolicy Bypass -File scripts/docker.ps1 help` exit 0 |
+| `docker compose config --quiet` | Exit 0 memakai env fixture sentinel dan `INKSPIRE_ENV_FILE` fixture (tidak membaca `.env.docker` operator) |
+| Resolved Compose (diparse di memori) | Tiga service bridge; hanya `proxy` mem-publish `8443->8443`; `app` tanpa published ports; `lan-config`/`proxy` tanpa `IMAGE_GENERATION_*`; semua non-root/read-only; tidak ada `network_mode: host` |
+| Spec dan Git ignore | Spec baru ditambahkan; plan berada di direktori ignored; `.env.docker`, `dist`, `dist-server`, dan `node_modules` tetap ignored |
+
+### Masih pending
+
+- `npm run test:docker` belum dijalankan karena daemon Docker tidak aktif; gate bridge TLS/CA/mock/stop/CA retention pada container nyata tetap pending.
+- `npm run test:lan` belum dijalankan karena executable Caddy tidak tersedia pada host verifikasi; Caddyfile container mode hanya diverifikasi lewat renderer/CLI unit tests dan tidak dijalankan dengan Caddy nyata.
+- Resolusi mDNS lintas device, trust root CA manual, firewall TCP/UDP 5353, serta acceptance browser LAN nyata belum diuji. Origin `<label>.local` bergantung pada responder mDNS OS; fallback origin IPv4 privat tetap tersedia.
+- E2E browser tidak diulang pada putaran ini; source frontend tidak diubah, sedangkan perubahan backend dicakup unit/HTTP suite.
+
+## Verifikasi Docker Desktop nyata — 20 Desember 2026
+
+Host: Windows 10.0.26300, Docker Desktop `28.4.0` (Linux engine, context `desktop-linux`), Docker Compose `v2.39.4-desktop.1`, Windows PowerShell 5.1, Node `v26.15.0` (di luar requirement proyek `>=24 <25`). Spec: `docs/superpowers/specs/2026-12-20-universal-docker-lan-hostname-design.md`.
+
+### Startup dan bug runtime yang ditemukan
+
+1. `.\scripts\docker.ps1 init` membuat `.env.docker` private (ignored) dengan origin otomatis `https://workstation.local:8443` dari `%COMPUTERNAME%`.
+2. `up` pertama: `app` healthy dan `lan-config` exit 0, tetapi `proxy` restart dengan `[FATAL tini (7)] exec caddy failed: Operation not permitted`. Penyebab: binary resmi `/usr/bin/caddy` memiliki file capability `cap_net_bind_service=ep`; `cap_drop: ALL` membuat exec gagal `EPERM` (dibuktikan dengan `docker run` variasi). Perbaikan: `cap_add: [NET_BIND_SERVICE]` khusus `proxy`; `cap_drop: ALL` dan `no-new-privileges` tetap aktif.
+3. `up` ulang: `app` healthy, `lan-config` exit 0, `proxy` Up dan mem-publish `0.0.0.0:8443->8443/tcp, [::]:8443->8443/tcp`; `docker inspect` ports `app` = `{}` (tidak dipublikasikan). Caddy log menunjukkan sertifikat `workstation.local` diperoleh dari issuer `local`.
+4. `export-ca` menghasilkan `inkspire-lan-root.crt` (ignored), subject `CN=Caddy Local Authority - 2026 ECC Root`. Di container, berkas PKI `600` milik UID 1000.
+5. Verifikasi HTTPS dengan CA (via Node `https`, `rejectUnauthorized: true`): `https://workstation.local:8443/` HTTP 200 (SAN `DNS:workstation.local`, issuer Caddy Local Authority - ECC Intermediate, title `Inkspire — Canvas lokal`); aset JS HTTP 200; akses lewat LAN IP `192.168.1.20` (SNI `workstation.local`) dan loopback juga HTTP 200; tanpa CA gagal `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` seperti diharapkan.
+
+### Gate `test:docker` dan bug tambahan
+
+- Run pertama menghasilkan TLS alert internal (`EPROTO`) untuk origin IP literal: Caddy dengan dua site block (`origin` + fallback `https://:port`) membutuhkan `default_sni` untuk client tanpa SNI. Perbaikan: `default_sni ${host}` di global options Caddyfile; unit test renderer diperbarui.
+- Run kedua mencapai companion tetapi POST mock generation mengembalikan `502`: container `app` tidak dapat menjangkau mock di `127.0.0.1` host. Perbaikan: `extra_hosts: ["host.docker.internal:host-gateway"]` pada `app`, mock harness bind `0.0.0.0`, dan `IMAGE_GENERATION_BASE_URL` fixture memakai `host.docker.internal`.
+- Run ketiga dengan `INKSPIRE_DOCKER_TEST_IP=192.168.1.20 INKSPIRE_DOCKER_TEST_IMAGE=inkspire:docker-local npm run test:docker` lulus (18,5 detik): `PASS: Docker bridge TLS, guards, mock T2I/I2I, slot, retained CA and stop`.
+- Setelah perbaikan: `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 20 files/149 tests lulus (5,8 detik). Build Windows kembali menulis `public/notices` platform-specific; direktori dipulihkan ke HEAD setelah verifikasi.
+- `up` ulang untuk menerapkan `extra_hosts`: tiga service berjalan seperti di atas; `https://workstation.local:8443/` dan via `192.168.1.20` tetap HTTP 200 dengan CA.
+- Headless Chromium (Playwright, `ignoreHTTPSErrors`) membuka `https://workstation.local:8443/`: HTTP 200, title `Inkspire — Canvas lokal`, `isSecureContext=true`, 2 canvas, tanpa error console. Trust CA browser normal tetap manual; ini hanya membuktikan UI termuat.
+
+### Keterbatasan
+
+- Trust CA ke Windows/browser belum dipasang (tindakan manual operator); browser GUI normal dengan CA tepercaya dan reload draft belum diverifikasi pada origin ini (headless Chromium di atas memakai `ignoreHTTPSErrors`).
+- mDNS lintas device dan firewall Windows belum diverifikasi. `workstation.local` me-resolve IPv6 link-local, `172.24.16.1` (WSL), dan `192.168.1.20` (Wi-Fi); jika device LAN gagal resolve/connect, gunakan origin IPv4 privat eksplisit.
+- `npm run test:lan` (Caddy host mode), E2E browser, Image Generation nyata, dan gate host Linux native belum dijalankan.
+
+## Verifikasi port 8445 dan trust browser — 20 Desember 2026
+
+- `certutil -user -addstore Root` yang dijalankan operator terverifikasi lewat `CurrentUser\Root`: sertifikat `CN=Caddy Local Authority - 2026 ECC Root` cocok dengan `inkspire-lan-root.crt`.
+- Chrome `159.0.8154.108` dan Brave `159.1.101.66` (executable terpasang, Playwright tanpa `ignoreHTTPSErrors`) membuka `https://workstation.local:8445/`: HTTP 200, title `Inkspire — Canvas lokal`, `isSecureContext=true`, 2 elemen canvas, tanpa error console. Keduanya memakai Windows Current User Root store, jadi sertifikat Caddy sudah dipercaya browser tersebut.
+- Port HTTPS default deployment LAN/Docker diubah dari `8443` menjadi `8445` pada `compose.yaml`, `deploy/docker.env.example`, `server/lan-cli.ts`, `scripts/docker.sh`, `scripts/docker.ps1`, dokumentasi aktif, dan test helper. `.env.docker` lokal diperbarui ke `INKSPIRE_HTTPS_PORT=8445` dan `INKSPIRE_PUBLIC_ORIGIN=https://workstation.local:8445`.
+- `.\scripts\docker.ps1 up` recreate: `app` healthy, `lan-config` exit 0, `proxy` Up dengan publish `0.0.0.0:8445->8445/tcp, [::]:8445->8445/tcp`; Caddyfile berisi `https://workstation.local:8445` dan `default_sni workstation.local`. Verifikasi Node HTTPS dengan CA: HTTP 200 via hostname dan LAN IP `192.168.1.20`; port lama `8443` menolak koneksi (`ECONNREFUSED`); listener hanya `8445`.
+- `npm run typecheck`, `npm run build`, dan `npm test` (20 files, 149 tests) lulus setelah perubahan port.
+- Origin berubah berarti storage browser baru: draft yang tersimpan di origin lama `https://workstation.local:8443` tidak muncul otomatis di origin `8445` (perlu export/import `.excalidraw` bila ada). Tidak ada rule firewall eksplisit untuk port 8443/8445 di host; akses dari perangkat LAN fisik lain tetap perlu diverifikasi.
+
+### Keterbatasan setelah port 8445
+
+- Kredensial Image Generation belum tersedia di mesin/repo: `IMAGE_GENERATION_BASE_URL` dan `IMAGE_GENERATION_SERVICE_TOKEN` di `.env.docker` masih kosong, jadi panel AI belum dapat generation nyata. Canvas, Flowchart lokal, dan workspace tetap berjalan.
+- Firewall Windows (shell bukan admin), resolusi mDNS dari device LAN lain, dan `npm run test:lan`/E2E/Linux native gate belum diverifikasi.
+
+## Rename Image Generation dan mode Inkspire mandiri — 20 Desember 2026
+
+- Nama layanan internal dihapus dari kode, konfigurasi, test, dan dokumentasi tracked; diganti istilah generik **Image Generation**. Variabel `IMAGE_GENERATION_BASE_URL` dan `IMAGE_GENERATION_SERVICE_TOKEN` menggantikan nama lama; modul menjadi `server/image-generation.ts`, helper mock `tests/mock-image-generation.ts`, test `tests/image-generation.test.ts`, dan kontrak `docs/image-generation-contract.md`. Detail infrastruktur internal layanan eksternal dihapus dari kontrak/arsitektur/workflow.
+- Konfigurasi kosong tetap sah: `readConfig`/`startApp` berjalan tanpa kredensial Image Generation, dan request generation mengembalikan `SERVICE_UNCONFIGURED` dengan pesan bahwa canvas dan file tetap dapat dipakai. `.env.docker` lokal tetap kosong untuk kedua variabel baru.
+- Verifikasi setelah rename: `npm run typecheck` exit 0; `npm run build` exit 0; `npm test` 20 files/149 tests lulus. `.\scripts\docker.ps1 up` recreate sukses (`app` healthy, `lan-config` exit 0, `proxy` publish `8445`).
+- Chrome dan Brave (executable terpasang, tanpa bypass sertifikat) membuka `https://workstation.local:8445/`: canvas termuat, panel AI dibuka, lalu klik **Generate image** dengan kredensial kosong menampilkan pesan `Konfigurasi Image Generation belum tersedia di backend. Canvas dan file tetap dapat dipakai.`; `isSecureContext=true`, 2 canvas, tanpa error console.
+- `npm run test:docker` lulus kembali dengan env fixture `IMAGE_GENERATION_*` dan mock Image Generation: `PASS: Docker bridge TLS, guards, mock T2I/I2I, slot, retained CA and stop`.
+- Tidak ada layanan Image Generation nyata yang dikonfigurasi/diuji pada putaran ini; kredensial layanan tetap diisi operator lewat `.env` atau `.env.docker` di luar Git.
+
+## Kesiapan repository publik — 20 Desember 2026
+
+- Audit lisensi: [LICENSE](LICENSE) tetap Apache-2.0 lengkap dan metadata `package.json` konsisten; tautan notice di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) yang diperiksa (`Excalidraw.txt`, folder Mermaid, lisensi Tabler, OFL Space Grotesk/IBM Plex Mono) tersedia. Tidak ada perubahan lisensi atau dependency pada putaran ini.
+- Dokumen kolaborasi dan keamanan ditambahkan: `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, template issue/PR, dan `.github/dependabot.yml`. Workflow CI tidak disertakan sesuai keputusan pemilik; gate dijalankan lokal. YAML empat file GitHub tervalidasi dengan PyYAML; tautan Markdown lokal tervalidasi nol tautan hilang.
+- Detail host pribadi (hostname `.local`, IP LAN, path home) pada evidence verifikasi disanitasi ke placeholder generik.
+- Perbaikan test cross-platform: test E2E yang memakai `Meta+` diganti `ControlOrMeta+`. Sebelum perbaikan, suite E2E Windows gagal 4 test karena shortcut macOS tidak memicu undo/select-all; setelah perbaikan, 21 E2E pada empat file terkait lulus (`PASS (21) FAIL (0)`, 96,5 detik).
+- Verifikasi akhir setelah edit: `npm run typecheck` exit 0; `npm test` 20 files/149 tests lulus; `npm run build` exit 0 (artefak `public` platform-specific dikembalikan ke HEAD).

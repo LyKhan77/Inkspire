@@ -1,0 +1,50 @@
+name: Bug report
+description: Laporkan perilaku yang tidak sesuai atau error.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih sudah melapor. Jangan menyertakan token, URL operator privat, `.env`, atau workspace pribadi.
+        Untuk kerentanan keamanan, gunakan [Security Advisories](https://github.com/LyKhan77/Inkspire/security/advisories/new), bukan issue publik.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Ringkasan
+      description: Apa yang terjadi dan apa yang diharapkan?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      placeholder: |
+        1. Buka ...
+        2. Pilih ...
+        3. Lihat ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Perilaku yang diharapkan
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, versi Node.js, browser, dan mode deployment (local/Docker LAN).
+      placeholder: "Windows 11, Node 24.x, Chrome, Docker"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log atau screenshot (opsional)
+      description: Sudah disanitasi; hapus token, cookie, nama host privat, dan data pribadi.
+      render: text
+    validations:
+      required: false

@@ -1,6 +1,8 @@
-# Kontrak generation Inkspire ↔ MaPic
+# Kontrak generation Inkspire ↔ Image Generation
 
-Browser memanggil **POST `/api/ai/generate`** pada origin companion. Companion memanggil **POST `/api/service/generate`** pada URL backend dari `MAPIC_BASE_URL`, dengan `Authorization: Bearer` dari `MAPIC_SERVICE_TOKEN`. Browser tidak membawa token, downstream URL, JWT Supabase, atau Authorization.
+Layanan Image Generation adalah backend terpisah yang dapat dikonfigurasi operator; Inkspire tidak terikat pada vendor tertentu selama layanan mengikuti kontrak HTTP di bawah. Jika variabel konfigurasi kosong, Inkspire tetap berjalan penuh untuk canvas, file workspace, dan Flowchart lokal; panel AI hanya menampilkan status belum dikonfigurasi.
+
+Browser memanggil **POST `/api/ai/generate`** pada origin companion. Companion memanggil **POST `/api/service/generate`** pada URL backend dari `IMAGE_GENERATION_BASE_URL`, dengan `Authorization: Bearer` dari `IMAGE_GENERATION_SERVICE_TOKEN`. Browser tidak membawa token, downstream URL, atau Authorization.
 
 Companion bind `127.0.0.1`; origin normal `http://127.0.0.1:4173`. Request generation memerlukan Host/origin kanonis, `Content-Type: application/json`, dan `X-Inkspire-Client: 1`. Cross-site ditolak; tidak ada wildcard CORS, proxy URL bebas, status job, admin endpoint, atau antrean tambahan.
 
@@ -65,7 +67,7 @@ Error lokal disanitasi:
 | 413 | Body/base64/decoded reference melebihi batas |
 | 415 | Media type harus JSON |
 | 422 | Prompt, field, parameter, format/dimensi gambar tidak valid |
-| 401 | Autentikasi MaPic perlu diperiksa di backend |
+| 401 | Autentikasi Image Generation perlu diperiksa di backend |
 | 429 | Antrean layanan penuh; coba manual nanti |
 | 500/502 | Layanan/transport/hasil gagal; pesan umum |
 | 503 | Konfigurasi companion kosong atau service belum diaktifkan |
@@ -75,10 +77,10 @@ Penolakan admission/input/config memiliki `outcomeUnknown:false`. Timeout, konek
 
 ## Lifecycle dan transport
 
-Timeout MaPic **3.600.000 ms**, deadline transport companion **3.660.000 ms**. Receiving-body timeout dipisahkan dari menunggu generation. Companion menjaga satu request aktif sampai downstream selesai/deadline, termasuk setelah browser disconnect. Tidak ada auto-retry atau queue Inkspire.
+Timeout Image Generation **3.600.000 ms**, deadline transport companion **3.660.000 ms**. Receiving-body timeout dipisahkan dari menunggu generation. Companion menjaga satu request aktif sampai downstream selesai/deadline, termasuk setelah browser disconnect. Tidak ada auto-retry atau queue Inkspire.
 
-MaPic memiliki admission gabungan maksimal 10 job per proses dan inference serial. Angka ini tidak memberi posisi antrean atau progress request Inkspire. Health/model ready bukan bukti autentikasi service atau generation sukses. Service job tidak masuk active-list pengguna, tidak membuat history/upload Supabase, dan tidak memakai JWT pengguna; startup MaPic sendiri tetap memerlukan konfigurasi Supabase.
+Layanan Image Generation dapat menerapkan admission, antrean, dan retensi hasilnya sendiri; kontrak ini tidak menetapkan posisi antrean atau progress request Inkspire. Health/model ready bukan bukti autentikasi service atau generation sukses. Inkspire tidak menambahkan antrean kedua dan tidak menyimpan history/upload hasil generation di luar yang ditambahkan ke canvas/file workspace.
 
 Membatalkan transport lokal tidak berarti GPU dibatalkan. Reload tidak memulihkan request/preview dan tidak mengirim ulang generation. Input/canvas tetap tersedia ketika generation gagal. HTTP LAN tidak mengenkripsi Bearer; gunakan HTTPS/transport terlindungi jika jaringan tidak dipercaya.
 
-Tes kontrak memakai mock loopback dan credential sentinel khusus tes. Generation GPU nyata memerlukan izin terpisah. Pengguna mengizinkan dan T2I nyata berhasil pada 8 Oktober 2026; evidence di [verifikasi](verification.md).
+Tes kontrak memakai mock loopback dan credential sentinel khusus tes. Generation GPU nyata memerlukan izin terpisah dan layanan Image Generation yang dikonfigurasi operator; evidence historis tersedia di [verifikasi](verification.md).

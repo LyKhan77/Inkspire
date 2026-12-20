@@ -27,7 +27,7 @@ test('pending AI permits edit/save/export, invalid import retains workspace and 
   await page.getByRole('button', { name: 'Export', exact: true }).click(); const download = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export PNG', exact: true }).click(); await download;
   await page.getByTestId('workspace-input').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') }); await expect(page.getByRole('alert')).toContainText('tidak valid'); expect((await saveScene(page)).elements).toEqual(scene.elements);
   await expect.poll(async () => (await mockCalls(request)).length).toBe(1); await expect(page.getByText('Draft tersimpan di browser', { exact: true })).toBeVisible(); await page.reload(); await expect(page.getByRole('radio', { name: 'Persegi', exact: true })).toBeVisible(); expect((await saveScene(page)).elements).toHaveLength(2); expect(await mockCalls(request)).toHaveLength(1);
-  await page.getByRole('button', { name: 'AI image', exact: true }).click(); await expect(page.getByAltText('Hasil MaPic')).toBeHidden();
+  await page.getByRole('button', { name: 'AI image', exact: true }).click(); await expect(page.getByAltText('Hasil Image Generation')).toBeHidden();
   await request.post('http://127.0.0.1:4184/__test/release');
 });
 test('another tab receives local 409 while first request remains active', async ({ page, context, request }) => {
@@ -35,5 +35,5 @@ test('another tab receives local 409 while first request remains active', async 
   await expect.poll(async () => (await mockCalls(request)).length).toBe(1);
   const second = await context.newPage(); await ready(second); await second.getByRole('button', { name: 'AI image', exact: true }).click(); await second.getByLabel('Prompt', { exact: true }).fill('Kedua'); await second.getByRole('button', { name: 'Generate image' }).click();
   await expect(second.getByRole('alert')).toContainText('Satu request masih aktif'); expect(await mockCalls(request)).toHaveLength(1);
-  await request.post('http://127.0.0.1:4184/__test/release'); await expect(page.getByAltText('Hasil MaPic')).toBeVisible(); await second.close();
+  await request.post('http://127.0.0.1:4184/__test/release'); await expect(page.getByAltText('Hasil Image Generation')).toBeVisible(); await second.close();
 });

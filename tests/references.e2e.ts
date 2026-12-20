@@ -3,7 +3,7 @@ import { ready, importScene, imageScene, saveScene } from './browser-helpers';
 import { makeJPEG } from './fixtures';
 import sharp from 'sharp';
 import { mockMode, mockCalls } from './browser-helpers';
-import { TEST_TOKEN } from './mock-mapic';
+import { TEST_TOKEN } from './mock-image-generation';
 test('file references preserve alpha, I2I and selection snapshot keep original canvas assets', async ({ page, request }) => {
   await mockMode(request);
   const browserAuth: (string | undefined)[] = [];
@@ -18,14 +18,14 @@ test('file references preserve alpha, I2I and selection snapshot keep original c
   const { data } = await sharp(Buffer.from(reference!.split(',')[1], 'base64')).raw().toBuffer({ resolveWithObject: true });
   expect(data[3]).toBeGreaterThan(0); expect(data[3]).toBeLessThan(255);
   expect((await saveScene(page)).files).toEqual(original.files);
-  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('Meta+a');
+  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('ControlOrMeta+a');
   await page.getByRole('button', { name: 'AI image', exact: true }).click(); await page.getByRole('button', { name: 'Dari seleksi canvas', exact: true }).click();
   await expect(page.getByTestId('reference-thumbnail')).toHaveCount(3); const source = await page.getByTestId('reference-thumbnail').last().getAttribute('src');
-  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('Meta+a'); await page.keyboard.press('Delete');
+  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.press('Delete');
   expect((await saveScene(page)).elements).toHaveLength(0);
   await page.getByRole('button', { name: 'AI image', exact: true }).click(); expect(await page.getByTestId('reference-thumbnail').last().getAttribute('src')).toBe(source);
   await page.getByLabel('Prompt', { exact: true }).fill('Referensi transparan'); await page.getByRole('button', { name: 'Generate image' }).click();
-  await expect(page.getByAltText('Hasil MaPic')).toBeVisible(); const calls = await mockCalls(request);
+  await expect(page.getByAltText('Hasil Image Generation')).toBeVisible(); const calls = await mockCalls(request);
   expect(calls).toHaveLength(1); expect(calls[0].body.images).toHaveLength(3); expect(calls[0].body.images[0]).toBe(reference!.split(',')[1]);
   expect(browserAuth).toEqual([undefined]); expect(calls[0].headers.authorization).toBe(`Bearer ${TEST_TOKEN}`);
   expect(await page.locator('body').innerText()).not.toContain(TEST_TOKEN);

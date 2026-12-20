@@ -3,7 +3,7 @@ import type { IncomingHttpHeaders } from 'node:http';
 import { makePNG } from './fixtures';
 export const TEST_TOKEN = 'inkspire-test-only-SENTINEL-7f913';
 export interface MockMode { kind: 'success' | 'delayed' | 'held' | 'status' | 'disconnect' | 'invalid-result' | 'invalid-json' | 'oversize-result'; delay?: number; status?: number }
-export async function startMock(port = 0) {
+export async function startMock(port = 0, host = '127.0.0.1') {
   let mode: MockMode = { kind: 'success' };
   const held: (() => void)[] = [];
   const release = () => { for (const resolve of held.splice(0)) resolve(); };
@@ -32,7 +32,7 @@ export async function startMock(port = 0) {
     if (current.kind === 'status') { res.statusCode = current.status ?? 500; res.end(JSON.stringify({ detail: TEST_TOKEN })); return; }
     res.end(JSON.stringify({ data: [{ b64_json: current.kind === 'invalid-result' ? 'invalid' : png }] }));
   });
-  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, '127.0.0.1', resolve); });
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(port, host, resolve); });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Mock address missing');
   return { server, origin: `http://127.0.0.1:${address.port}`, calls, setMode(value: MockMode) { release(); mode = value; calls.length = 0; }, close: () => new Promise<void>(resolve => { release(); server.closeAllConnections(); server.close(() => resolve()); }) };

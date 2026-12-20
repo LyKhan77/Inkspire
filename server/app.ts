@@ -3,7 +3,7 @@ import type { AppConfig } from './config.js';
 import { createWeb, safeWebPath } from './web.js';
 import { RequestError, requireLocalRequest, readJSONBody, validateGenerate } from './request.js';
 import { validateReferenceImage } from './images.js';
-import { generateWithMaPic } from './mapic.js';
+import { generateImage } from './image-generation.js';
 import { GENERATION_LIMITS } from '../src/features/ai/contract.js';
 import type { ServerResponse } from 'node:http';
 function json(res: ServerResponse, status: number, value: unknown) {
@@ -27,11 +27,11 @@ export async function startApp(config: AppConfig) {
           requireLocalRequest(req, origin);
           const payload = validateGenerate(await readJSONBody(req, GENERATION_LIMITS.bodyBytes));
           for (const [index, image] of (payload.images ?? []).entries()) await validateReferenceImage(image, index);
-          if (!config.mapicBaseURL || !config.mapicServiceToken) throw new RequestError(503, 'SERVICE_UNCONFIGURED', 'Konfigurasi MaPic belum tersedia di backend. Canvas dan file tetap dapat dipakai.');
+          if (!config.imageGenerationBaseURL || !config.imageGenerationServiceToken) throw new RequestError(503, 'SERVICE_UNCONFIGURED', 'Konfigurasi Image Generation belum tersedia di backend. Canvas dan file tetap dapat dipakai.');
           if (active) throw new RequestError(409, 'REQUEST_ACTIVE', 'Satu request masih aktif. Tunggu hasilnya lalu coba secara manual.');
           if (res.destroyed) return;
           active = true; acquired = true;
-          json(res, 200, await generateWithMaPic(payload, config));
+          json(res, 200, await generateImage(payload, config));
         } catch (error) { failure(res, error); }
         finally { if (acquired) active = false; }
       })(); return;
@@ -47,7 +47,7 @@ export async function startApp(config: AppConfig) {
     if (req.headers.host !== new URL(origin).host || req.headers.origin !== origin) socket.destroy();
   });
   web = await createWeb(config, server);
-  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(config.port, '127.0.0.1', resolve); });
+  await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(config.port, config.bindHost, resolve); });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Companion address missing');
   origin = config.origin.startsWith('https://') ? config.origin : `http://127.0.0.1:${address.port}`;

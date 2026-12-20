@@ -10,5 +10,5 @@ test('native drawing, text and undo remain available; panel starts closed', asyn
   await expect(page.getByText('Draft tersimpan di browser', { exact: true })).toBeVisible();
   await page.keyboard.press('a'); await page.mouse.move(box.x + 500, box.y + 200); await page.mouse.down(); await page.mouse.move(box.x + 650, box.y + 250); await page.mouse.up();
   await page.keyboard.press('t'); await page.mouse.click(box.x + 350, box.y + 350); await page.keyboard.type('Tinta lokal'); await page.keyboard.press('Escape');
-  await page.keyboard.press('Meta+z'); await page.keyboard.press('Meta+Shift+z');
+  await page.keyboard.press('ControlOrMeta+z'); await page.keyboard.press('ControlOrMeta+Shift+z');
 });

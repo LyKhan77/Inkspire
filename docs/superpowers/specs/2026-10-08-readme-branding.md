@@ -10,7 +10,7 @@ Pengguna meminta header README kreatif dan ikon Ink animasi SVG, lalu menyetujui
 - Animasi CSS loop 6,6 detik: bead jatuh, tetes settle, ripple, lalu jeda. Banner memiliki swash yang digambar pada fase awal.
 - Media reduced motion pada dokumen SVG langsung menonaktifkan semua animasi. Verifikasi menemukan emulasi Chromium tidak menerapkan preferensi tersebut pada SVG image yang sama; pilihan source statis pada picture menghindari ketergantungan tersebut untuk header README. Bead/ripple tersembunyi pada fallback dan komposisi dasar tetap lengkap. Warna mengikuti media light/dark.
 - Tidak memakai JavaScript, SMIL, foreignObject, request generation, atau resource eksternal. Semua tipografi banner menjadi path dari font lokal Space Grotesk/IBM Plex Mono, dengan notice OFL yang ada.
-- README memakai gambar relatif dan alt text, ditambah navigasi ringkas. Source aplikasi/editor, MaPic, dan draft pengguna tidak diubah.
+- README memakai gambar relatif dan alt text, ditambah navigasi ringkas. Source aplikasi/editor, Image Generation, dan draft pengguna tidak diubah.
 
 ## Verifikasi
 

@@ -15,18 +15,18 @@ const messages: Record<number, string> = {
   503: 'Service generation belum diaktifkan.',
   504: 'Waktu tunggu habis. Generation mungkin masih berjalan.',
 };
-export async function generateWithMaPic(payload: GenerateRequest, config: AppConfig): Promise<GenerateSuccess> {
-  if (!config.mapicBaseURL || !config.mapicServiceToken) throw new RequestError(503, 'SERVICE_UNCONFIGURED', 'Konfigurasi MaPic belum tersedia di backend.');
-  const url = new URL('/api/service/generate', config.mapicBaseURL);
+export async function generateImage(payload: GenerateRequest, config: AppConfig): Promise<GenerateSuccess> {
+  if (!config.imageGenerationBaseURL || !config.imageGenerationServiceToken) throw new RequestError(503, 'SERVICE_UNCONFIGURED', 'Konfigurasi Image Generation belum tersedia di backend.');
+  const url = new URL('/api/service/generate', config.imageGenerationBaseURL);
   const body = JSON.stringify(payload); const signal = AbortSignal.timeout(config.generationTimeoutMs);
   return new Promise((resolve, reject) => {
     let finished = false;
     const fail = (error: RequestError) => { if (!finished) { finished = true; reject(error); } };
     const req = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
-      method: 'POST', signal, headers: { Authorization: `Bearer ${config.mapicServiceToken}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
+      method: 'POST', signal, headers: { Authorization: `Bearer ${config.imageGenerationServiceToken}`, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) },
     }, res => {
       const status = res.statusCode ?? 502;
-      if (status !== 200) { res.resume(); fail(new RequestError(messages[status] ? status : 502, `MAPIC_${messages[status] ? status : 502}`, messages[status] ?? messages[502]!, [500, 502, 504].includes(status) || !messages[status])); return; }
+      if (status !== 200) { res.resume(); fail(new RequestError(messages[status] ? status : 502, `IMAGE_GENERATION_${messages[status] ? status : 502}`, messages[status] ?? messages[502]!, [500, 502, 504].includes(status) || !messages[status])); return; }
       let bytes = 0; const chunks: Buffer[] = [];
       res.on('data', (chunk: Buffer) => {
         if (finished) return;

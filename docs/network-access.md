@@ -6,7 +6,7 @@ Cakupan otomatis dan cakupan manual dipisah. Otomatis pada loopback dengan execu
 
 ## Packaging Docker server
 
-Untuk server Linux, [mode Docker](docker-deployment.md) memakai canonical origin, validator interface dan renderer Caddy yang sama. Companion tetap loopback karena ketiga service memakai host networking native. Compose menyediakan image production, config writer sekali jalan dan proxy resmi; token MaPic hanya pada `app`. PKI berada pada named volume retained, bukan folder development host. Trust device tetap manual dan draft tetap per origin browser. Gate container Linux serta acceptance server/device belum selesai.
+Untuk semua OS, [mode Docker](docker-deployment.md) memakai canonical origin dan renderer Caddy yang sama dengan bridge network. Companion bind `0.0.0.0` hanya di dalam jaringan internal container pada production HTTPS dan tidak dipublikasikan; `proxy` Caddy mem-publish satu port HTTPS. Quickstart Docker mengisi origin hostname `.local` otomatis dari host, sedangkan mode host `lan:serve` tetap memakai IPv4 privat eksplisit. Compose menyediakan image production, config writer sekali jalan, dan proxy resmi; token Image Generation hanya pada `app`. PKI berada pada named volume retained. Trust device tetap manual dan draft tetap per origin browser. Gate Docker sudah lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native dan acceptance browser/perangkat LAN nyata tetap pending.
 
 ## Konfigurasi host
 
@@ -16,12 +16,12 @@ Pilih IPv4 aktif pada Wi-Fi/Ethernet host. Isi `.env`:
 
 ```dotenv
 INKSPIRE_PORT=4173
-INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:8443
+INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:8445
 ```
 
-`INKSPIRE_PUBLIC_ORIGIN` hanya menerima HTTPS dengan IPv4 privat RFC 1918 bentuk canonical dan port eksplisit `1024..65535`. Hostname, IPv6, alamat publik, HTTP, credential, query/fragment, dan path selain `/` ditolak. Kosongkan variable tersebut untuk kembali ke localhost. LAN hanya untuk mode production; `npm run dev` bersama LAN origin gagal saat startup.
+`INKSPIRE_PUBLIC_ORIGIN` menerima HTTPS dengan IPv4 privat RFC 1918 bentuk canonical atau hostname lowercase `.local` (label DNS valid), selalu dengan port eksplisit `1024..65535`. IPv6, alamat publik, HTTP, credential, query/fragment, path selain `/`, dan bentuk noncanonical ditolak. Hostname `.local` memerlukan resolusi mDNS OS dan, untuk Caddy, mode container Docker; mode host `lan:config`/`lan:serve` tetap membutuhkan IPv4 privat eksplisit. Caddyfile memakai `default_sni <host origin>` agar client tanpa SNI (umum untuk origin IP literal) mendapat sertifikat canonical; Host/Origin guard tetap menolak request yang salah. Kosongkan variable tersebut untuk kembali ke localhost. LAN hanya untuk mode production; `npm run dev` bersama LAN origin gagal saat startup.
 
-Pertahankan konfigurasi MaPic hanya pada backend. Jangan membagikan `.env` atau private key. Untuk tes acceptance, arahkan backend ke mock milik harness, bukan layanan GPU nyata.
+Pertahankan konfigurasi Image Generation hanya pada backend. Jangan membagikan `.env` atau private key. Untuk tes acceptance, arahkan backend ke mock milik harness, bukan layanan GPU nyata.
 
 ```bash
 npm run build
@@ -46,7 +46,7 @@ Bandingkan fingerprint sebelum memasang trust sesuai petunjuk resmi sistem/brows
 Verifikasi chain dan hostname dari host:
 
 ```bash
-curl --cacert .inkspire-lan/data/pki/authorities/local/root.crt https://192.168.1.20:8443/
+curl --cacert .inkspire-lan/data/pki/authorities/local/root.crt https://192.168.1.20:8445/
 ```
 
 Buka URL yang sama di device. Halaman harus tanpa warning certificate dan `window.isSecureContext` harus true. UUID/hash, canvas, draft, Flowchart dan mock AI harus berjalan. Curl yang sukses tidak membuktikan trust browser device.
@@ -55,19 +55,19 @@ Buka URL yang sama di device. Halaman harus tanpa warning certificate dan `windo
 
 Draft tersimpan per browser/profile/device/origin. Alamat localhost dan HTTPS LAN memiliki draft berbeda. Export `.excalidraw` dari origin lama, lalu import pada origin baru untuk memindahkan pekerjaan. IP/port berubah juga membuat origin baru; pertimbangkan reservasi DHCP.
 
-Semua device berbagi satu slot generation pada companion. Request kedua mendapatkan `REQUEST_ACTIVE` sampai request pertama selesai. Token MaPic tetap backend; preview dan canvas bukan shared workspace.
+Semua device berbagi satu slot generation pada companion. Request kedua mendapatkan `REQUEST_ACTIVE` sampai request pertama selesai. Token Image Generation tetap backend; preview dan canvas bukan shared workspace.
 
 ## Troubleshooting dan rollback
 
 IP tidak terpasang: pilih interface aktif dan perbarui origin. Device tidak menjangkau host: periksa Wi-Fi yang sama, guest/client isolation, serta izin firewall TCP untuk port HTTPS tersebut. Certificate warning: pastikan root CA yang tepat dipercaya oleh browser device dan sertifikat cocok dengan IP origin.
 
-LAN origin tidak dipakai bersama `npm run dev`; kosongkan variable tersebut untuk development localhost. Ganti konfigurasi dengan stop/start kedua proses dan regenerate Caddyfile. Tidak ada wildcard/HTTP fallback.
+LAN origin tidak dipakai bersama `npm run dev`; kosongkan variable tersebut untuk development localhost. Ganti konfigurasi dengan stop/start kedua proses dan regenerate Caddyfile. Tidak ada wildcard/HTTP fallback. Untuk hostname `.local` di Docker: jika device LAN tidak dapat me-resolve-nya (mDNS UDP 5353 diblokir atau Linux tanpa Avahi/`systemd-resolved` mDNS), gunakan origin IPv4 privat eksplisit.
 
-Untuk rollback, stop proxy dan companion LAN, kosongkan `INKSPIRE_PUBLIC_ORIGIN`, lalu jalankan companion localhost. Draft lama tetap ada. Jangan menghapus storage PKI untuk troubleshooting biasa karena penggantian CA memerlukan trust ulang. Cabut trust device manual bila LAN dihentikan permanen.
+Untuk rollback, stop proxy dan companion LAN (atau `down` Docker), kosongkan `INKSPIRE_PUBLIC_ORIGIN`, lalu jalankan companion localhost. Draft lama tetap ada. Jangan menghapus storage PKI untuk troubleshooting biasa karena penggantian CA memerlukan trust ulang. Cabut trust device manual bila LAN dihentikan permanen.
 
 ## Acceptance terisolasi untuk sign-off device
 
-Harness berikut menjalankan companion, mock MaPic, dan Caddy dengan CA sendiri di `.inkspire-lan/acceptance`, tanpa membaca `.env` dan tanpa GPU nyata. Port dan IP wajib diberikan eksplisit:
+Harness berikut menjalankan companion, mock Image Generation, dan Caddy dengan CA sendiri di `.inkspire-lan/acceptance`, tanpa membaca `.env` dan tanpa GPU nyata. Port dan IP wajib diberikan eksplisit:
 
 ```bash
 INKSPIRE_PUBLIC_ORIGIN=https://192.168.1.20:18443 INKSPIRE_PORT=4193 \
@@ -81,4 +81,4 @@ curl -X POST -H 'Content-Type: application/json' --data '{"kind":"held"}' http:/
 curl -X POST http://127.0.0.1:<mock-port>/__test/release
 ```
 
-Jangan arahkan control request ke MaPic asli. Setelah selesai, Ctrl+C harness dan cabut trust CA acceptance secara manual bila tidak lagi dipakai.
+Jangan arahkan control request ke Image Generation asli. Setelah selesai, Ctrl+C harness dan cabut trust CA acceptance secara manual bila tidak lagi dipakai.

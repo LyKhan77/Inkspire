@@ -18,9 +18,9 @@ test('file native, invalid import preserves scene, replace choices and restore',
 });
 test('native clear shortcut and workspace drop use Inkspire replacement guard', async ({ page }) => {
   await ready(page); await draw(page); const original = await saveScene(page);
-  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('Meta+Backspace');
+  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('ControlOrMeta+Backspace');
   await expect(page.getByRole('dialog', { name: 'Ganti workspace?' })).toBeVisible(); await page.getByRole('button', { name: 'Batal', exact: true }).click(); expect((await saveScene(page)).elements).toEqual(original.elements);
-  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('Meta+/');
+  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('ControlOrMeta+/');
   await expect(page.getByRole('button', { name: 'Canvas baru', exact: true })).toBeVisible(); await page.getByRole('button', { name: 'Canvas baru', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Ganti workspace?' })).toBeVisible(); await page.getByRole('button', { name: 'Batal', exact: true }).click();
   const scene = await imageScene(); await page.evaluate(data => {
@@ -36,7 +36,7 @@ test('replace offers save or cancel, import clears old undo and export embeds im
   expect((await saveScene(page)).elements).toEqual(old.elements);
   await importScene(page, await imageScene());
   const images = await saveScene(page); expect(images.elements).toHaveLength(2); expect(Object.keys(images.files)).toHaveLength(2);
-  await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('Meta+z');
+  await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('ControlOrMeta+z');
   expect((await saveScene(page)).elements).toHaveLength(2);
   const colors = images.elements.map((e: Record<string, unknown>) => [e.strokeColor, e.backgroundColor]);
   await chooseTheme(page, 'dark'); expect((await saveScene(page)).elements.map((e: Record<string, unknown>) => [e.strokeColor, e.backgroundColor])).toEqual(colors);

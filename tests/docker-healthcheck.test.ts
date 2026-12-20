@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { TEST_TOKEN } from './mock-mapic';
+import { TEST_TOKEN } from './mock-image-generation';
 
 const run = promisify(execFile);
 const probe = resolve('server/docker-healthcheck.ts');
@@ -30,11 +30,11 @@ async function fixture(status: number | null, action: (port: number, hosts: stri
 
 function environment(port: number, publicOrigin = origin): NodeJS.ProcessEnv {
   return { NODE_ENV: 'production', INKSPIRE_PORT: String(port), INKSPIRE_PUBLIC_ORIGIN: publicOrigin,
-    MAPIC_BASE_URL: 'http://127.0.0.1:1', MAPIC_SERVICE_TOKEN: TEST_TOKEN };
+    IMAGE_GENERATION_BASE_URL: 'http://127.0.0.1:1', IMAGE_GENERATION_SERVICE_TOKEN: TEST_TOKEN };
 }
 
 describe('Docker companion healthcheck', () => {
-  it('uses canonical Host on HTTP loopback without a MaPic request', async () => {
+  it('uses canonical Host on HTTP loopback without a Image Generation request', async () => {
     await fixture(200, async (port, hosts) => {
       const result = await run(process.execPath, ['--import', 'tsx', probe, 'companion'], { env: environment(port), timeout: 8000 });
       expect(result.stdout).toBe('');

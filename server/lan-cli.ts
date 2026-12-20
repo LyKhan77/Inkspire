@@ -6,23 +6,37 @@ import { caddyEnvironment, prepareLAN } from './lan.js';
 const SAFE_MESSAGES = new Set([
   'INKSPIRE_PORT tidak valid.',
   'INKSPIRE_PUBLIC_ORIGIN tidak valid.',
-  'Konfigurasi URL MaPic tidak valid.',
-  'Konfigurasi token MaPic tidak valid.',
+  'Konfigurasi URL Image Generation tidak valid.',
+  'Konfigurasi token Image Generation tidak valid.',
+  'Konfigurasi bind host tidak valid.',
   'Konfigurasi LAN production diperlukan.',
   'IP LAN tidak terpasang pada host.',
+  'Konfigurasi LAN hostname memerlukan mode container.',
+  'Port HTTPS tidak cocok.',
   'Argumen LAN tidak valid.',
 ]);
 
 try {
-  if (process.argv.slice(2).some(arg => arg !== '--write-only')) throw new Error('Argumen LAN tidak valid.');
+  const args = process.argv.slice(2);
+  for (const arg of args) {
+    if (arg !== '--write-only' && arg !== '--container') throw new Error('Argumen LAN tidak valid.');
+  }
+  const container = args.includes('--container');
   const config = readConfig(process.env);
+  if (container) {
+    if (!config.origin.startsWith('https://')) throw new Error('Konfigurasi LAN production diperlukan.');
+    const httpsPort = process.env.INKSPIRE_HTTPS_PORT ?? '8445';
+    if (!/^[1-9]\d{3,4}$/.test(httpsPort) || Number(httpsPort) !== Number(new URL(config.origin).port)) {
+      throw new Error('Port HTTPS tidak cocok.');
+    }
+  }
   const addresses = Object.values(networkInterfaces()).flatMap(items => items ?? [])
     .filter(item => item.family === 'IPv4').map(item => item.address);
   const root = process.cwd();
-  const file = await prepareLAN(config, root, addresses);
+  const file = await prepareLAN(config, root, addresses, { container });
   console.log(`Inkspire LAN: ${config.origin}`);
   console.log(`Caddyfile: ${file}`);
-  if (!process.argv.includes('--write-only')) {
+  if (!args.includes('--write-only')) {
     const child = spawn('caddy', ['run', '--config', file, '--adapter', 'caddyfile'], {
       cwd: root, env: caddyEnvironment(process.env, root), stdio: 'inherit', shell: false,
     });

@@ -1,7 +1,6 @@
 name: inkspire
 
 x-runtime: &runtime
-  network_mode: host
   user: "1000:1000"
   init: true
   read_only: true
@@ -15,11 +14,12 @@ services:
     <<: *runtime
     image: ${INKSPIRE_IMAGE:-inkspire:docker-local}
     build: .
-    command: ["node", "dist-server/server/lan-cli.js", "--write-only"]
+    command: ["node", "dist-server/server/lan-cli.js", "--write-only", "--container"]
     environment:
       NODE_ENV: production
       INKSPIRE_PORT: ${INKSPIRE_PORT:-4173}
       INKSPIRE_PUBLIC_ORIGIN: ${INKSPIRE_PUBLIC_ORIGIN:?Set the canonical HTTPS LAN origin}
+      INKSPIRE_HTTPS_PORT: ${INKSPIRE_HTTPS_PORT:-8445}
     volumes: ["lan-state:/app/.inkspire-lan"]
     restart: "no"
 
@@ -31,6 +31,8 @@ services:
       NODE_ENV: production
       INKSPIRE_PORT: ${INKSPIRE_PORT:-4173}
       INKSPIRE_PUBLIC_ORIGIN: ${INKSPIRE_PUBLIC_ORIGIN:?Set the canonical HTTPS LAN origin}
+      INKSPIRE_BIND_HOST: 0.0.0.0
+    extra_hosts: ["host.docker.internal:host-gateway"]
     healthcheck:
       test: ["CMD", "node", "dist-server/server/docker-healthcheck.js", "companion"]
       interval: 10s
@@ -41,6 +43,8 @@ services:
 
   proxy:
     <<: *runtime
+    # The official binary carries cap_net_bind_service=ep; without it in the bounding set, exec fails under cap_drop ALL.
+    cap_add: [NET_BIND_SERVICE]
     image: caddy:2.11.7@sha256:f2a1290d0463aad60660d4ec134943f183ee2a5f6c3eb7bf32dd984f2f020772
     working_dir: /app
     entrypoint: ["caddy"]
@@ -48,6 +52,8 @@ services:
     environment:
       XDG_DATA_HOME: /app/.inkspire-lan/xdg-data
       XDG_CONFIG_HOME: /app/.inkspire-lan/xdg-config
+    ports:
+      - "${INKSPIRE_HTTPS_PORT:-8445}:${INKSPIRE_HTTPS_PORT:-8445}"
     volumes: ["lan-state:/app/.inkspire-lan"]
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=64m,mode=1777

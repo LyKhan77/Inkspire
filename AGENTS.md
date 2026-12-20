@@ -4,15 +4,15 @@ Panduan untuk kontributor dan coding agent yang bekerja pada repository Inkspire
 
 ## 1. Project Overview
 
-Inkspire adalah canvas pribadi berbasis Excalidraw dengan generation gambar melalui MaPic. Workspace disimpan lokal pada browser atau file unduhan. Aplikasi langsung membuka canvas tanpa akun.
+Inkspire adalah canvas pribadi berbasis Excalidraw dengan generation gambar melalui Image Generation. Workspace disimpan lokal pada browser atau file unduhan. Aplikasi langsung membuka canvas tanpa akun.
 
 Repository: [LyKhan77/Inkspire](https://github.com/LyKhan77/Inkspire). Remote Git: `https://github.com/LyKhan77/Inkspire.git`.
 
-Browser menjalankan editor React. Companion Node.js bind ke `127.0.0.1:4173` secara default, menyajikan frontend dan API pada satu origin, serta melindungi token service MaPic. Setiap pengguna menjalankan companion lokal; MVP belum menyediakan layanan multiuser publik. Mode production opsional tambahan membuka satu canonical HTTPS origin LAN melalui Caddy di depan companion, tanpa mengubah bind loopback companion; lihat [docs/network-access.md](docs/network-access.md).
+Browser menjalankan editor React. Companion Node.js bind ke `127.0.0.1:4173` secara default, menyajikan frontend dan API pada satu origin, serta melindungi token service Image Generation. Setiap pengguna menjalankan companion lokal; MVP belum menyediakan layanan multiuser publik. Mode production opsional tambahan membuka satu canonical HTTPS origin LAN melalui Caddy di depan companion, tanpa mengubah bind loopback companion; lihat [docs/network-access.md](docs/network-access.md).
 
 Desain sistem lengkap: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Packaging server Docker LAN tersedia pada `compose.yaml` dan `Dockerfile`, memakai Docker Engine Linux native serta host networking untuk mempertahankan companion loopback. Konfigurasi runtime `.env.docker` hanya memberi token MaPic ke `app`; proxy/config writer tidak menerima kredensial. Volume retained menyimpan PKI, sedangkan draft tetap per browser. Panduan: [docs/docker-deployment.md](docs/docker-deployment.md). Gate container Linux dan sign-off server/device masih pending.
+Packaging server Docker LAN tersedia pada `compose.yaml` dan `Dockerfile` untuk semua OS dengan bridge network (Docker Engine, Desktop, atau rootless); hanya `proxy` yang mem-publish HTTPS dan companion tidak dipublikasikan. Quickstart otomatis mengisi origin hostname `.local` dari host, tetapi resolusi mDNS dan trust CA tetap mengikuti OS/device. Konfigurasi runtime `.env.docker` hanya memberi token Image Generation ke `app`; proxy/config writer tidak menerima kredensial. Volume retained menyimpan PKI, sedangkan draft tetap per browser. Panduan: [docs/docker-deployment.md](docs/docker-deployment.md). Gate `test:docker` lulus pada Docker Desktop Windows (20 Des 2026); gate host Linux native dan sign-off browser/perangkat LAN nyata masih pending.
 
 ## 2. Tech Stack
 
@@ -29,7 +29,7 @@ Versi berikut mengikuti manifest saat dokumen dibuat. Periksa [package.json](pac
 | Companion | HTTP/HTTPS native Node.js; Sharp 0.35.5 |
 | Persistence | IndexedDB dan localStorage native |
 | Tests | Vitest 5.0.3, fake-indexeddb 6.2.5, Playwright 1.63.0 |
-| AI service | Backend MaPic melalui `POST /api/service/generate` |
+| AI service | Backend Image Generation melalui `POST /api/service/generate` |
 
 ## 3. Key Features
 
@@ -40,7 +40,7 @@ Versi berikut mengikuti manifest saat dokumen dibuat. Periksa [package.json](pac
 - Preview AI sebelum insertion; insertion dengan rasio gambar, undo, dan guard identitas workspace; unduhan PNG terpisah.
 - Tema sistem/manual melalui ikon Ink dengan transisi tinta; keyboard, reduced motion, dan fallback tanpa View Transition API.
 - Pilihan Indonesia/English dan outline aktif pada properti teks/guratan.
-- Flowchart lokal tanpa AI di More Tools: langkah/kondisi terstruktur atau subset Mermaid menjadi elemen native editable. Insertion aditif dengan satu undo dan snapshot sumber pada metadata; tidak ada model bahasa, endpoint baru, atau panggilan MaPic. Entri Mermaid bawaan editor memakai validator yang sama.
+- Flowchart lokal tanpa AI di More Tools: langkah/kondisi terstruktur atau subset Mermaid menjadi elemen native editable. Insertion aditif dengan satu undo dan snapshot sumber pada metadata; tidak ada model bahasa, endpoint baru, atau panggilan Image Generation. Entri Mermaid bawaan editor memakai validator yang sama.
 - Font, worker editor, serta notice dependency disajikan lokal.
 
 Preview AI, prompt, dan referensi hanya berada dalam memori halaman. Gambar ikut draft dan file workspace setelah ditambahkan ke canvas. Input Flowchart yang belum ditambahkan bersifat sama: hanya memori halaman, dan sumber pada metadata adalah snapshot saat insertion. Belum ada gallery/history AI, banyak draft aktif, collaboration, cloud sync, akun, atau MCP. Pada Flowchart belum ada sinkronisasi sumber↔canvas, penggantian otomatis diagram lama, nested indentation, atau jenis diagram lain.
@@ -57,12 +57,12 @@ src/
     flowchart/             Parser teks/Mermaid, graph bounded, converter lokal, dialog, insertion
     workspace/             IndexedDB, autosave, file, import/export, dialog
     ai/                    Kontrak, request, referensi, state, panel AI
-server/                    Companion, konfigurasi, validasi, MaPic, web serving
+server/                    Companion, konfigurasi, validasi, Image Generation, web serving
 scripts/                   Penyalinan aset editor dan notice dependency
 public/                    Font/aset lokal, notice, preview tema
-tests/                     Unit/HTTP, mock MaPic, fixtures, E2E
+tests/                     Unit/HTTP, mock Image Generation, fixtures, E2E
 docs/
-  mapic-contract.md        Kontrak integrasi AI
+  image-generation-contract.md        Kontrak integrasi AI
   verification.md          Evidence pemeriksaan historis
   plans/                  Catatan desain/plan lama; dikecualikan dari Git
   superpowers/
@@ -93,20 +93,21 @@ Prefix seluruh perintah shell yang dijalankan agent dengan `rtk`. Gunakan `rtk p
 | Jalankan proxy LAN foreground | `rtk npm run lan:serve` |
 | Gate Caddy HTTPS terisolasi | `rtk npm run test:lan` |
 | Gate Docker Linux opt-in | `rtk npm run test:docker` (IP LAN dan image eksplisit) |
-| Quickstart Docker pada Linux | `rtk proxy ./scripts/docker.sh init` → edit `.env.docker` → `rtk proxy ./scripts/docker.sh up` |
-| Status/stop/export CA Docker | `rtk proxy ./scripts/docker.sh status`, `down`, atau `export-ca` |
+| Quickstart Docker (Linux/macOS/WSL) | `rtk proxy ./scripts/docker.sh init` → edit `.env.docker` → `rtk proxy ./scripts/docker.sh up` |
+| Quickstart Docker (Windows PowerShell) | `rtk proxy pwsh -File ./scripts/docker.ps1 init` → edit `.env.docker` → `rtk proxy pwsh -File ./scripts/docker.ps1 up` |
+| Status/stop/export CA Docker | `rtk proxy ./scripts/docker.sh status`, `down`, atau `export-ca` (PowerShell: `scripts/docker.ps1`) |
 | Instal browser tes | `rtk proxy npx playwright install chromium` |
 | E2E development | `rtk npm run test:e2e` |
 | E2E compiled production | `rtk proxy env INKSPIRE_TEST_MODE=production npm run test:e2e` |
 
-Jalankan dari root proyek. Build diperlukan sebelum start dan E2E production. Harness memakai port 4183/4184 dengan mock dan environment eksplisit; jangan mengarahkannya ke MaPic nyata atau memakai ulang server pengguna.
+Jalankan dari root proyek. Build diperlukan sebelum start dan E2E production. Harness memakai port 4183/4184 dengan mock dan environment eksplisit; jangan mengarahkannya ke Image Generation nyata atau memakai ulang server pengguna.
 
 Helper shell menentukan root dari lokasi script. Ia membuat env mode 0600 tanpa overwrite, memakai project `inkspire`, menolak platform/context di luar target, dan tidak mengeksekusi `.env.docker`. `up` build/recreate seluruh service; `down` mempertahankan volume. Tes helper memakai Docker/uname fixture tanpa daemon; hasilnya tidak menggantikan gate container Linux.
 
 ## 6. Coding Conventions
 
 - Gunakan TypeScript strict dan ESM. Ikuti style file sekitar; import/type export mengikuti konfigurasi TypeScript proyek.
-- Tempatkan perubahan pada fitur pemiliknya. Pertahankan UI di browser dan konfigurasi/transport MaPic di companion.
+- Tempatkan perubahan pada fitur pemiliknya. Pertahankan UI di browser dan konfigurasi/transport Image Generation di companion.
 - Gunakan format scene, aset, API, dan history native Excalidraw. Jangan membuat format workspace kedua atau meremount editor untuk perubahan tema/bahasa.
 - Pertahankan ownership state generation pada `App`/`useGeneration`; menutup panel tidak boleh mereset request atau preview.
 - Untuk persistence, pertahankan snapshot, transaksi atomik, penulisan serial, serta guard revision/epoch saat workspace diganti. Jangan menghapus draft karena kegagalan baca/tulis.
@@ -118,7 +119,7 @@ Helper shell menentukan root dari lokasi script. Ia membuat env mode 0600 tanpa 
 
 ## 7. Workflow
 
-Ikuti [WORKFLOW.md](WORKFLOW.md) untuk setup, konfigurasi MaPic, penggunaan workspace/AI, testing, troubleshooting, dan persiapan repository.
+Ikuti [WORKFLOW.md](WORKFLOW.md) untuk setup, konfigurasi Image Generation, penggunaan workspace/AI, testing, troubleshooting, dan persiapan repository.
 
 Pada awal tugas, periksa scope dan tanyakan apakah ada rencana atau diskusi yang perlu divalidasi. Lanjutkan pekerjaan yang sudah jelas dan diizinkan; jangan mengulang pertanyaan yang telah dijawab.
 
@@ -130,7 +131,7 @@ Setelah perubahan, jalankan pemeriksaan yang relevan, perbarui dokumentasi terda
 
 Sumber riwayat perubahan: [CHANGELOG.md](CHANGELOG.md). Evidence pemeriksaan: [docs/verification.md](docs/verification.md). Periksa kedua dokumen sebelum menyimpulkan status implementasi atau pengujian.
 
-Saat dokumen ini dibuat, MVP, outline properti aktif, bahasa Indonesia/English, tema tinta mengembang, Flowchart lokal tanpa AI, dan akses LAN HTTPS opsional telah tersedia. Status akses LAN dipisah: implementasi dan unit/HTTP serta regression browser tersedia; gate Caddy nyata `npm run test:lan` lulus pada loopback dengan Node 24.17.0 dan Caddy 2.11.7 (memerlukan executable Caddy pada PATH, bukan bagian dari `npm test`); perilaku foreground dan penghentian `lan:serve` sudah dibuktikan pada proses milik tes. Sign-off perangkat nyata masih pending dan `npm run test:e2e` tetap memakai mock/loopback, bukan trust OS. T2I MaPic nyata telah berhasil; I2I memiliki verifikasi mock. Perubahan setelah implementasi awal `0.1.0` dicatat pada bagian **Unreleased**. Hasil tes historis tidak menggantikan verifikasi perubahan baru.
+Saat dokumen ini dibuat, MVP, outline properti aktif, bahasa Indonesia/English, tema tinta mengembang, Flowchart lokal tanpa AI, dan akses LAN HTTPS opsional telah tersedia. Status akses LAN dipisah: implementasi dan unit/HTTP serta regression browser tersedia; gate Caddy nyata `npm run test:lan` lulus pada loopback dengan Node 24.17.0 dan Caddy 2.11.7 (memerlukan executable Caddy pada PATH, bukan bagian dari `npm test`); perilaku foreground dan penghentian `lan:serve` sudah dibuktikan pada proses milik tes. Sign-off perangkat nyata masih pending dan `npm run test:e2e` tetap memakai mock/loopback, bukan trust OS. T2I Image Generation nyata telah berhasil; I2I memiliki verifikasi mock. Perubahan setelah implementasi awal `0.1.0` dicatat pada bagian **Unreleased**. Hasil tes historis tidak menggantikan verifikasi perubahan baru.
 
 Lisensi repository adalah [Apache-2.0](LICENSE), dipilih pengguna. Notice dependency/font tersedia di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Jangan mengubah lisensi atau menyatakan release/publikasi telah terjadi tanpa keputusan dan evidence yang sesuai.
 
@@ -163,11 +164,11 @@ Lisensi repository adalah [Apache-2.0](LICENSE), dipilih pengguna. Notice depend
 
 ### Boundary aplikasi dan layanan
 
-- Docker server menargetkan native Linux/rootful Engine dengan host networking; jangan menganggap Docker Desktop/rootless telah terverifikasi. Gunakan `--env-file .env.docker` untuk interpolation dan runtime env hanya pada `app`; config writer/proxy tidak menerima MaPic credentials. Healthcheck CLI tidak memanggil GPU. `test:docker` memakai project/mock/env terisolasi dan membutuhkan IP/image eksplisit; stop production mempertahankan volume PKI dan tidak menghentikan container lain.
+- Docker server memakai bridge network portabel untuk Linux/macOS/Windows (Engine, Desktop, rootless). Jangan mem-publish port `app` atau memakai host networking; hanya `proxy` yang mem-publish port HTTPS. Origin `.local` memerlukan mDNS OS; origin IPv4 privat tetap didukung. Gunakan `--env-file .env.docker` untuk interpolation dan runtime env hanya pada `app`; config writer/proxy tidak menerima Image Generation credentials. Healthcheck CLI tidak memanggil GPU. `test:docker` memakai project/mock/env terisolasi dan membutuhkan IP/image eksplisit; stop production mempertahankan volume PKI dan tidak menghentikan container lain. Gate container dan acceptance device nyata masih pending.
 
-- Simpan `MAPIC_BASE_URL` dan `MAPIC_SERVICE_TOKEN` hanya pada backend. `.env.example` harus bebas nilai operator; `.env` tidak boleh masuk Git atau bundle browser.
+- Simpan `IMAGE_GENERATION_BASE_URL` dan `IMAGE_GENERATION_SERVICE_TOKEN` hanya pada backend. `.env.example` harus bebas nilai operator; `.env` tidak boleh masuk Git atau bundle browser.
 - Pertahankan companion loopback, validasi origin/body/gambar, satu request aktif, dan error tersanitasi. Jangan menambahkan retry otomatis, job/status/admin endpoint, atau cancel GPU tanpa perubahan desain yang disetujui.
-- Proxy LAN bersifat opsional dan production-only: canonical origin tunggal, bind IP LAN eksplisit tanpa wildcard/HTTP fallback, child Caddy memakai environment whitelist tanpa kredensial MaPic, PKI/config lokal tetap ignored, dan trust CA device tetap tindakan manual operator. Jangan mengaktifkan listener LAN atau memasang trust store secara otomatis.
+- Proxy LAN bersifat opsional dan production-only: canonical origin tunggal, bind IP LAN eksplisit tanpa wildcard/HTTP fallback, child Caddy memakai environment whitelist tanpa kredensial Image Generation, PKI/config lokal tetap ignored, dan trust CA device tetap tindakan manual operator. Jangan mengaktifkan listener LAN atau memasang trust store secara otomatis.
 - Gunakan mock terisolasi untuk suite otomatis. Generation GPU nyata memerlukan instruksi eksplisit pengguna; izin untuk satu tes tidak berarti menjalankan generation otomatis pada tugas berikutnya.
-- Perubahan proyek/server MaPic, push, merge, publikasi, dan tindakan destruktif membutuhkan instruksi yang mencakup tindakan tersebut. Keberadaan URL remote sendiri tidak berarti permintaan push.
+- Perubahan proyek/server Image Generation, push, merge, publikasi, dan tindakan destruktif membutuhkan instruksi yang mencakup tindakan tersebut. Keberadaan URL remote sendiri tidak berarti permintaan push.
 - Jangan mengasumsikan proses server, PID, URL preview, atau hasil gate sesi lama masih berlaku; periksa bila diperlukan untuk tugas aktif.
