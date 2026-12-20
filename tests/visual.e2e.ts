@@ -41,7 +41,7 @@ test('offline native text and selection export, system theme and reduced motion'
   const text = page.locator('.excalidraw textarea'); await expect(text).toBeVisible(); await text.fill('Tinta lokal — font native'); await page.keyboard.press('Escape');
   await page.evaluate(() => document.fonts.ready);
   expect((await saveScene(page)).elements.some((e: { type: string; text?: string }) => e.type === 'text' && e.text === 'Tinta lokal — font native')).toBe(true);
-  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('Meta+a');
+  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('ControlOrMeta+a');
   for (const format of ['PNG', 'SVG']) {
     await page.getByRole('button', { name: 'Export', exact: true }).click(); await page.getByLabel('Seleksi saja').check();
     const pending = page.waitForEvent('download'); await page.getByRole('button', { name: 'Export ' + format, exact: true }).click();

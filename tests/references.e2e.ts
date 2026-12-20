@@ -18,10 +18,10 @@ test('file references preserve alpha, I2I and selection snapshot keep original c
   const { data } = await sharp(Buffer.from(reference!.split(',')[1], 'base64')).raw().toBuffer({ resolveWithObject: true });
   expect(data[3]).toBeGreaterThan(0); expect(data[3]).toBeLessThan(255);
   expect((await saveScene(page)).files).toEqual(original.files);
-  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('Meta+a');
+  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('ControlOrMeta+a');
   await page.getByRole('button', { name: 'AI image', exact: true }).click(); await page.getByRole('button', { name: 'Dari seleksi canvas', exact: true }).click();
   await expect(page.getByTestId('reference-thumbnail')).toHaveCount(3); const source = await page.getByTestId('reference-thumbnail').last().getAttribute('src');
-  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('Meta+a'); await page.keyboard.press('Delete');
+  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 400 } }); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.press('Delete');
   expect((await saveScene(page)).elements).toHaveLength(0);
   await page.getByRole('button', { name: 'AI image', exact: true }).click(); expect(await page.getByTestId('reference-thumbnail').last().getAttribute('src')).toBe(source);
   await page.getByLabel('Prompt', { exact: true }).fill('Referensi transparan'); await page.getByRole('button', { name: 'Generate image' }).click();

@@ -8,8 +8,8 @@ test('preview inserts native PNG with ratio, undo/redo and file/draft round trip
   await mockMode(request); await ready(page); await generate(page); expect((await saveScene(page)).elements).toHaveLength(0);
   await page.getByRole('button', { name: 'Tambahkan ke canvas' }).click(); const scene = await saveScene(page); expect(scene.elements).toHaveLength(1);
   const image = scene.elements[0]; expect(image.type).toBe('image'); expect(image.width / image.height).toBe(2); expect(scene.files[image.fileId].dataURL).toContain('data:image/png;base64,');
-  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('Meta+z'); expect((await saveScene(page)).elements).toHaveLength(0);
-  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('Meta+Shift+z'); expect((await saveScene(page)).elements).toHaveLength(1);
+  await page.getByRole('button', { name: 'Tutup panel AI' }).click(); await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('ControlOrMeta+z'); expect((await saveScene(page)).elements).toHaveLength(0);
+  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('ControlOrMeta+Shift+z'); expect((await saveScene(page)).elements).toHaveLength(1);
   await importScene(page, scene); const restored = await saveScene(page); expect(restored.files[image.fileId].dataURL).toBe(scene.files[image.fileId].dataURL);
   await expect(page.getByText('Draft tersimpan di browser', { exact: true })).toBeVisible(); await page.reload(); await expect(page.getByRole('radio', { name: 'Persegi', exact: true })).toBeVisible(); expect((await saveScene(page)).files[image.fileId].dataURL).toBe(scene.files[image.fileId].dataURL);
 });

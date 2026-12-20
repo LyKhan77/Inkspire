@@ -136,9 +136,9 @@ test('preview does not touch the canvas; insertion groups, binds, undoes once an
   const converged = await saveScene(page) as Scene;
   expectSameScene(converged.elements, scene.elements, 'settle');
 
-  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('Meta+z');
+  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('ControlOrMeta+z');
   expect((await saveScene(page) as Scene).elements).toEqual(before.elements);
-  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('Meta+Shift+z');
+  await page.getByTestId('editor').click({ position: { x: 700, y: 450 } }); await page.keyboard.press('ControlOrMeta+Shift+z');
   const replayed = await saveScene(page) as Scene;
   expectSameScene(replayed.elements, converged.elements, 'redo', historyReplayTolerance);
 

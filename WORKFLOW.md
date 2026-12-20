@@ -271,7 +271,7 @@ Untuk layanan Image Generation berbasis Docker, perubahan token pada file enviro
 
 ## Persiapan repository GitHub
 
-Repository tujuan adalah [LyKhan77/Inkspire](https://github.com/LyKhan77/Inkspire), dengan remote Git `https://github.com/LyKhan77/Inkspire.git`. Aturan kontributor dan coding agent tersedia di [AGENTS.md](AGENTS.md).
+Repository tujuan adalah [LyKhan77/Inkspire](https://github.com/LyKhan77/Inkspire), dengan remote Git `https://github.com/LyKhan77/Inkspire.git`. Panduan kontributor tersedia di [CONTRIBUTING.md](CONTRIBUTING.md), kebijakan keamanan di [SECURITY.md](SECURITY.md), perilaku komunitas di [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), dan aturan khusus coding agent di [AGENTS.md](AGENTS.md).
 
 Dokumentasi utama adalah [README](README.md), [Architecture](ARCHITECTURE.md), dokumen ini, [Changelog](CHANGELOG.md), [kontrak Image Generation](docs/image-generation-contract.md), dan [Third-party notices](THIRD_PARTY_NOTICES.md).
 
@@ -283,4 +283,4 @@ Dokumentasi utama adalah [README](README.md), [Architecture](ARCHITECTURE.md), d
 - Pertahankan [LICENSE](LICENSE) Apache-2.0 dan [Third-party notices](THIRD_PARTY_NOTICES.md). Komponen pihak ketiga mengikuti lisensinya masing-masing.
 - Catat perubahan berikutnya pada bagian **Unreleased** di changelog. Saat membuat release, pindahkan perubahan tersebut ke heading versi dan tanggal yang benar, serta sinkronkan versi package/lock.
 
-CI GitHub belum ditetapkan oleh panduan ini. Jalankan gate lokal dan tinjau isi file yang akan dikirim sebelum push.
+CI GitHub didefinisikan pada `.github/workflows/ci.yml`: job `verify` menjalankan typecheck, unit/HTTP tests, dan build; job `e2e` menjalankan Chromium Playwright setelah `verify`. Dependabot memantau npm dan GitHub Actions secara mingguan. Gate Docker dan Caddy host tetap opt-in di lokal; jalankan gate yang relevan dan tinjau isi file sebelum push.

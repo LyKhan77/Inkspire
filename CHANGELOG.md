@@ -6,6 +6,7 @@ Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; peru
 
 ### Added
 
+- Kesiapan repository publik: GitHub Actions CI (typecheck, unit/HTTP, build, E2E Chromium), Dependabot untuk npm/Actions, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, template issue/PR, README dengan badge/fitur/tabel dokumentasi, serta sanitasi detail host pribadi dari evidence verifikasi. Lisensi Apache-2.0 dan third-party notices dipertahankan.
 - Quickstart Docker universal untuk semua OS: helper Bash `scripts/docker.sh` (Linux/macOS) dan PowerShell `scripts/docker.ps1` (Windows) menyediakan init private/idempotent, preflight Docker/Compose/daemon, build/recreate, status, stop retained volume, dan export root CA publik. Env file tidak dieksekusi sebagai shell; command memakai root checkout dan project konsisten. Trust device tetap manual.
 
 - Packaging Docker LAN universal: image Node 24 Linux multi-stage, build context allowlist, runtime non-root, dan Compose bridge network `lan-config`/`app`/`proxy` tanpa host networking. Hanya `proxy` yang mem-publish port HTTPS; `app` bind `0.0.0.0` di jaringan internal pada production HTTPS (`INKSPIRE_BIND_HOST=0.0.0.0`, ditolak di luar itu), companion host tetap default loopback. Token Image Generation hanya pada environment runtime `app`, dan PKI berada pada volume retained. Quickstart `init` mendeteksi host lokal dan mengisi origin hostname `.local` otomatis (`https://<label>.local:<INKSPIRE_HTTPS_PORT>`), dengan `INKSPIRE_HTTPS_PORT` default `8445` dan validasi kecocokan port origin.
@@ -47,6 +48,7 @@ Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; peru
 
 ### Fixed
 
+- E2E Playwright kini memakai modifier `ControlOrMeta` untuk shortcut undo/redo/select-all/backspace/command-palette, sehingga suite tidak lagi bergantung pada `Meta` macOS dan dapat berjalan di CI Linux serta Windows.
 - Flowchart: arrow yang dihasilkan converter Mermaid bisa masuk canvas dengan `points[0]` bukan `[0, 0]`, sehingga Excalidraw mencatat `Linear element is not normalized` saat konektor dibuka di editor garis. Hasil conversion dinormalisasi (origin digeser, `x`/`y` dan `width`/`height` dihitung ulang) sebelum preview maupun insertion, dan boundary output kini menolak panah yang belum ternormalisasi alih-alih mengirimnya ke scene.
 - Flowchart: token Mermaid dengan dua deklarasi bentuk pada satu baris (`A["One"] B["Two"]`) diterima diam-diam sebagai satu node berlabel cacat. Wrapper bentuk sekarang harus cocok dengan seluruh token, kutip hanya boleh membungkus seluruh isi, dan token campuran ditolak `MERMAID_SYNTAX` dengan nomor baris; label berkurung siku di dalam kutip tetap diterima.
 - Hover swatch mempertahankan warna elemen; outline mengikuti filter warna native pada dark mode.
@@ -96,23 +98,23 @@ Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; peru
 
 ### Verified — 2026-12-20 (Docker universal di Docker Desktop Windows)
 
-- Docker Desktop 28.4.0 (Linux engine)/Compose 2.39.4 pada Windows: `docker.ps1 init` membuat `.env.docker` private dengan origin `https://tuflee.local:8443`; `up` menjalankan `app` healthy, `lan-config` exit 0, dan `proxy` listening `0.0.0.0:8443`/`[::]:8443` hanya pada proxy; `app` tidak memiliki port published.
+- Docker Desktop 28.4.0 (Linux engine)/Compose 2.39.4 pada Windows: `docker.ps1 init` membuat `.env.docker` private dengan origin `https://workstation.local:8443`; `up` menjalankan `app` healthy, `lan-config` exit 0, dan `proxy` listening `0.0.0.0:8443`/`[::]:8443` hanya pada proxy; `app` tidak memiliki port published.
 - Verifikasi pertama mengungkap `proxy` restart `exec caddy failed: Operation not permitted`: binary Caddy resmi memiliki file capability `cap_net_bind_service=ep`, sehingga `cap_drop: ALL` membuat exec gagal. Diperbaiki dengan `cap_add: [NET_BIND_SERVICE]` pada `proxy`; `cap_drop: ALL` dan `no-new-privileges` tetap aktif.
-- Export CA (`inkspire-lan-root.crt`, SHA-256 `63:D3:63:88:FA:2A:21:9B:5E:38:EB:5E:AA:DB:49:69:A0:0D:F9:C3:A8:03:07:6D:FC:FE:65:2B:1B:52:88:6A`) dan verifikasi TLS dengan CA: `https://tuflee.local:8443/` HTTP 200 (SAN `DNS:tuflee.local`, title `Inkspire — Canvas lokal`), aset JS HTTP 200 via hostname, LAN IP `192.168.0.180`, dan loopback; tanpa CA gagal `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` seperti diharapkan.
+- Export CA (`inkspire-lan-root.crt`) dan verifikasi TLS dengan CA: `https://workstation.local:8443/` HTTP 200 (SAN `DNS:workstation.local`, title `Inkspire — Canvas lokal`), aset JS HTTP 200 via hostname, LAN IP `192.168.1.20`, dan loopback; tanpa CA gagal `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` seperti diharapkan.
 - Gate `test:docker` di Windows menemukan dua bug tambahan yang lalu diperbaiki: (1) origin IP literal tanpa SNI gagal handshake TLS (`EPROTO`) karena dua site block berbagi port; `default_sni <host origin>` ditambahkan ke Caddyfile; (2) mock di `127.0.0.1` host tidak reachable dari bridge container (`502`); `app` mendapat `host.docker.internal:host-gateway` dan harness memakai mock bind `0.0.0.0` dengan URL container `host.docker.internal`.
-- Setelah perbaikan, `npm run test:docker` dengan `INKSPIRE_DOCKER_TEST_IP=192.168.0.180` dan `INKSPIRE_DOCKER_TEST_IMAGE=inkspire:docker-local` lulus: `PASS: Docker bridge TLS, guards, mock T2I/I2I, slot, retained CA and stop`.
+- Setelah perbaikan, `npm run test:docker` dengan `INKSPIRE_DOCKER_TEST_IP=192.168.1.20` dan `INKSPIRE_DOCKER_TEST_IMAGE=inkspire:docker-local` lulus: `PASS: Docker bridge TLS, guards, mock T2I/I2I, slot, retained CA and stop`.
 - `npm run typecheck`, `npm run build`, dan `npm test` (20 files, 149 tests) lulus setelah perbaikan; `git restore`/clean mengembalikan artefak `public/notices` platform-specific hasil build Windows agar tidak ikut perubahan.
 
 ### Keterbatasan verifikasi Docker Desktop
 
 - CA belum dipasang ke trust store OS/browser (tindakan manual operator); browser GUI dan secure context belum diverifikasi.
-- Resolusi mDNS lintas device, firewall Windows, dan akses dari perangkat LAN fisik lain belum diverifikasi; origin `tuflee.local` me-resolve IPv6 link-local, `172.24.16.1` (WSL), dan `192.168.0.180` (Wi-Fi), sehingga fallback IPv4 privat tetap disarankan bila device gagal resolve.
+- Resolusi mDNS lintas device, firewall Windows, dan akses dari perangkat LAN fisik lain belum diverifikasi; origin `workstation.local` me-resolve IPv6 link-local, `172.24.16.1` (WSL), dan `192.168.1.20` (Wi-Fi), sehingga fallback IPv4 privat tetap disarankan bila device gagal resolve.
 - `npm run test:lan` (Caddy host mode), E2E browser, Image Generation nyata, dan gate host Linux native tetap belum dijalankan. Node host verifikasi `v26.15.0` di luar requirement proyek (`>=24 <25`).
 
 ### Verified — 2026-12-20 (Port 8445 dan trust Chrome/Brave)
 
 - Sertifikat root Caddy terpasang di `CurrentUser\Root` (SHA-1 `5675F04A00874EF086D77CFF3967584DBAAFB33E`) cocok dengan CA publik yang diexport.
-- Chrome `159.0.8154.108` dan Brave `159.1.101.66` membuka `https://tuflee.local:8445/` tanpa bypass sertifikat: HTTP 200, title `Inkspire — Canvas lokal`, `isSecureContext=true`, 2 canvas, tanpa error console.
+- Chrome `159.0.8154.108` dan Brave `159.1.101.66` membuka `https://workstation.local:8445/` tanpa bypass sertifikat: HTTP 200, title `Inkspire — Canvas lokal`, `isSecureContext=true`, 2 canvas, tanpa error console.
 - Default port HTTPS diubah ke `8445`; stack recreate dan publish hanya `8445`; verifikasi CA via hostname dan LAN IP HTTP 200; port lama `8443` menutup koneksi; typecheck/build/149 unit/HTTP tests lulus.
 - Origin baru membuat draft lama di `8443` terpisah; kredensial layanan Image Generation belum tersedia sehingga AI nyata belum diverifikasi.
 

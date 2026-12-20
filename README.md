@@ -11,13 +11,43 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" /></a>
+  <a href="https://github.com/LyKhan77/Inkspire/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/LyKhan77/Inkspire/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <img alt="Node.js 24.x" src="https://img.shields.io/badge/node.js-24.x-5FA04E.svg" />
+</p>
+
 # Inkspire
 
 Canvas pribadi, diagram native Excalidraw, dan gambar AI melalui layanan Image Generation yang dapat dikonfigurasi (opsional). Workspace disimpan lokal; aplikasi langsung membuka canvas tanpa akun.
 
 Repository: [LyKhan77/Inkspire](https://github.com/LyKhan77/Inkspire).
 
-Dokumentasi: [Architecture](ARCHITECTURE.md), [Workflow](WORKFLOW.md), [Changelog](CHANGELOG.md), [panduan kontributor/agent](AGENTS.md), dan [kontrak Image Generation](docs/image-generation-contract.md).
+## Fitur utama
+
+- **Canvas native Excalidraw** untuk drawing, teks, konektor, gambar, seleksi, zoom/pan, dan undo/redo.
+- **Local-first**: draft aktif di IndexedDB, preferensi tema/bahasa di localStorage, tanpa akun atau cloud sync wajib.
+- **Workspace portable**: simpan/buka file `.excalidraw` editable dengan gambar tertanam, plus export PNG/SVG scene atau seleksi.
+- **AI image opsional**: text-to-image dan image-to-image hingga 10 referensi PNG/JPEG melalui layanan Image Generation yang mengikuti kontrak HTTP; tanpa kredensial, canvas tetap berfungsi penuh.
+- **Flowchart lokal tanpa AI**: teks langkah/kondisi atau subset Mermaid menjadi elemen native editable dengan satu langkah undo.
+- **Self-hosted LAN**: HTTPS melalui Caddy dengan CA internal dan hostname `.local`, termasuk deployment Docker universal untuk Linux, macOS, dan Windows.
+- **Indonesia/English** dan tema terang/gelap dengan animasi tinta, keyboard, serta reduced motion.
+
+## Dokumentasi
+
+| Dokumen | Isi |
+| --- | --- |
+| [WORKFLOW.md](WORKFLOW.md) | Penggunaan, development, pengujian, troubleshooting, dan persiapan repository |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Desain sistem, ownership state, persistence, dan deployment |
+| [docs/docker-deployment.md](docs/docker-deployment.md) | Quickstart Docker universal, konfigurasi, sertifikat, dan rollback |
+| [docs/network-access.md](docs/network-access.md) | Akses LAN HTTPS mode host, trust CA, dan batas origin |
+| [docs/image-generation-contract.md](docs/image-generation-contract.md) | Kontrak layanan Image Generation opsional |
+| [docs/verification.md](docs/verification.md) | Evidence pemeriksaan historis dan keterbatasannya |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup kontributor, pemeriksaan wajib, dan konvensi perubahan |
+| [SECURITY.md](SECURITY.md) | Pelaporan kerentanan dan model keamanan self-hosted |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Perilaku komunitas |
+| [CHANGELOG.md](CHANGELOG.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Riwayat perubahan dan notice pihak ketiga |
+| [AGENTS.md](AGENTS.md) | Konteks teknis dan aturan kerja coding agent |
 
 Branding SVG mandiri: [banner README](public/brand/readme-header.svg), [fallback statis](public/brand/readme-header-static.svg), dan [ikon Ink animasi](public/brand/ink-animated.svg). Warna mengikuti light/dark browser; header memilih versi statis saat reduced motion aktif. Animasi dekoratif memakai CSS tanpa JavaScript atau resource eksternal.
 
@@ -155,10 +185,14 @@ Harness memakai companion `4183`, mock Image Generation `4184`, dan token sentin
 
 Browser yang diuji: Chromium Playwright, viewport 1280×800, 1440×1000, dan 390×844, light/dark. Tes menghasilkan artefak lokal di `output/playwright/`; artefak historis telah dibersihkan dan tidak disertakan dalam repository. Suite otomatis memakai mock. T2I Image Generation nyata juga berhasil pada 8 Oktober 2026: HTTP200, PNG1024×1024, 40 steps/CFG1, 34,611 detik; I2I tetap diverifikasi melalui mock.
 
+CI GitHub pada [.github/workflows/ci.yml](.github/workflows/ci.yml) menjalankan typecheck, unit/HTTP tests, build, dan E2E Chromium untuk push/PR. Gate Docker dan Caddy host bersifat opt-in dan tetap dijalankan lokal karena membutuhkan daemon/host yang sesuai.
+
 Hasil gate, matrix kriteria, dan artifact: [docs/verification.md](docs/verification.md).
 
-## Lisensi dan batas MVP
+## Lisensi dan batas saat ini
 
-Source Inkspire berlisensi [Apache-2.0](LICENSE). Notice dependency/font: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), teks font di `public/fonts/` dan `public/excalidraw/licenses/`. Font UI serta font editor disajikan lokal. Komponen pihak ketiga tetap mengikuti lisensinya masing-masing.
+Source Inkspire berlisensi [Apache-2.0](LICENSE). Kontribusi tunduk pada ketentuan lisensi yang sama; lihat [CONTRIBUTING.md](CONTRIBUTING.md). Notice dependency/font: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), teks font di `public/fonts/` dan `public/excalidraw/licenses/`. Font UI serta font editor disajikan lokal. Komponen pihak ketiga tetap mengikuti lisensinya masing-masing; jangan menambahkan aset atau dependency yang tidak kompatibel tanpa memperbarui notice.
 
-MVP untuk individu, local-first. MCP adalah tahap berikutnya. Build membawa engine Excalidraw beserta chunk native yang cukup besar; tidak ada klaim ukuran bundle minimal atau browser lain sudah diuji.
+Laporan keamanan: [SECURITY.md](SECURITY.md). Perilaku komunitas: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+Ruang lingkup saat ini adalah individu dan tim kecil local-first/self-hosted. MCP belum menjadi bagian dari rilis ini. Build membawa engine Excalidraw beserta chunk native yang cukup besar; tidak ada klaim ukuran bundle minimal atau browser lain sudah diuji.

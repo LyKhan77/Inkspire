@@ -1,0 +1,51 @@
+name: Feature request
+description: Usulkan fitur atau perbaikan pengalaman pengguna.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Jelaskan kebutuhan sebelum solusi agar konteksnya jelas. Jangan menyertakan kredensial atau data pribadi.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah atau kebutuhan
+      description: Siapa yang terdampak dan dalam situasi apa?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Usulan solusi
+      description: Perilaku yang diharapkan, jika sudah ada bayangan.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatif yang dipertimbangkan (opsional)
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Canvas/editor
+        - Workspace/file
+        - AI image/Image Generation
+        - Flowchart lokal
+        - Docker/LAN deployment
+        - Dokumentasi
+        - Lainnya
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Konfirmasi
+      options:
+        - label: Saya sudah memeriksa issue yang ada sebelum membuat usulan ini.
+          required: true
