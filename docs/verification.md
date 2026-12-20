@@ -461,7 +461,7 @@ Host: Windows 10.0.26300, Docker Desktop `28.4.0` (Linux engine, context `deskto
 ## Kesiapan repository publik — 20 Desember 2026
 
 - Audit lisensi: [LICENSE](LICENSE) tetap Apache-2.0 lengkap dan metadata `package.json` konsisten; tautan notice di [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) yang diperiksa (`Excalidraw.txt`, folder Mermaid, lisensi Tabler, OFL Space Grotesk/IBM Plex Mono) tersedia. Tidak ada perubahan lisensi atau dependency pada putaran ini.
-- Dokumen kolaborasi dan keamanan ditambahkan: `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, template issue/PR, `.github/dependabot.yml`, serta `.github/workflows/ci.yml` (verify: typecheck, unit/HTTP, build; e2e: Chromium). YAML kelima file tervalidasi dengan PyYAML; tautan Markdown lokal tervalidasi nol tautan hilang.
+- Dokumen kolaborasi dan keamanan ditambahkan: `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, template issue/PR, dan `.github/dependabot.yml`. Workflow CI tidak disertakan sesuai keputusan pemilik; gate dijalankan lokal. YAML empat file GitHub tervalidasi dengan PyYAML; tautan Markdown lokal tervalidasi nol tautan hilang.
 - Detail host pribadi (hostname `.local`, IP LAN, path home) pada evidence verifikasi disanitasi ke placeholder generik.
 - Perbaikan test cross-platform: test E2E yang memakai `Meta+` diganti `ControlOrMeta+`. Sebelum perbaikan, suite E2E Windows gagal 4 test karena shortcut macOS tidak memicu undo/select-all; setelah perbaikan, 21 E2E pada empat file terkait lulus (`PASS (21) FAIL (0)`, 96,5 detik).
-- Verifikasi akhir setelah edit: `npm run typecheck` exit 0; `npm test` 20 files/149 tests lulus; `npm run build` exit 0 (artefak `public` platform-specific dikembalikan ke HEAD). CI workflow belum dijalankan di GitHub sampai branch di-push.
+- Verifikasi akhir setelah edit: `npm run typecheck` exit 0; `npm test` 20 files/149 tests lulus; `npm run build` exit 0 (artefak `public` platform-specific dikembalikan ke HEAD).

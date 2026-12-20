@@ -12,8 +12,8 @@ Jelaskan perubahan dan alasan singkatnya.
 ## Pemeriksaan
 
 - [ ] `npm run typecheck`
-- [ ] `npm test`
 - [ ] `npm run build`
+- [ ] `npm test`
 - [ ] E2E relevan (`npm run test:e2e` atau production)
 - [ ] Gate Docker/LAN relevan (jika deployment berubah)
 

@@ -218,8 +218,8 @@ Untuk perubahan perilaku, jalankan pemeriksaan terarah pada area yang diubah. Se
 
 ```sh
 npm run typecheck
-npm test
 npm run build
+npm test
 npx playwright install chromium
 npm run test:e2e
 INKSPIRE_TEST_MODE=production npm run test:e2e
@@ -283,4 +283,4 @@ Dokumentasi utama adalah [README](README.md), [Architecture](ARCHITECTURE.md), d
 - Pertahankan [LICENSE](LICENSE) Apache-2.0 dan [Third-party notices](THIRD_PARTY_NOTICES.md). Komponen pihak ketiga mengikuti lisensinya masing-masing.
 - Catat perubahan berikutnya pada bagian **Unreleased** di changelog. Saat membuat release, pindahkan perubahan tersebut ke heading versi dan tanggal yang benar, serta sinkronkan versi package/lock.
 
-CI GitHub didefinisikan pada `.github/workflows/ci.yml`: job `verify` menjalankan typecheck, unit/HTTP tests, dan build; job `e2e` menjalankan Chromium Playwright setelah `verify`. Dependabot memantau npm dan GitHub Actions secara mingguan. Gate Docker dan Caddy host tetap opt-in di lokal; jalankan gate yang relevan dan tinjau isi file sebelum push.
+Repository tidak menyertakan workflow CI; jalankan gate lokal yang relevan dan tinjau isi file sebelum push. Dependabot memantau npm dan GitHub Actions secara mingguan; gate Docker dan Caddy host tetap opt-in di lokal.

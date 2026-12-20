@@ -28,11 +28,13 @@ npm start
 
 ```sh
 npm run typecheck
-npm test
 npm run build
+npm test
 npx playwright install chromium
 npm run test:e2e
 ```
+
+`npm test` menjalankan beberapa pemeriksaan terhadap `dist-server`, jadi build harus ada sebelum test pada checkout baru.
 
 Untuk perubahan deployment, jalankan juga gate yang relevan:
 
