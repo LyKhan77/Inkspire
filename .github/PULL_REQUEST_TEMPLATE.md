@@ -2,6 +2,8 @@
 
 Jelaskan perubahan dan alasan singkatnya.
 
+> Pull request ini untuk kontributor non-author. Author/maintainer repository melakukan push langsung ke `main`.
+
 ## Jenis perubahan
 
 - [ ] Perbaikan bug

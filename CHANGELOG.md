@@ -1,12 +1,13 @@
 # Changelog
 
-Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; perubahan setelah implementasi awal berada di **Unreleased** sampai versi berikutnya ditetapkan. Tanggal mencatat pekerjaan yang dilakukan, tanpa mengasumsikan tag atau release GitHub sudah diterbitkan.
+Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.2.0`; versi release dibaca dari heading `## x.y.z` di dokumen ini dan dipakai workflow GitHub untuk membuat tag/release. Tanggal mencatat pekerjaan yang dilakukan.
 
-## Unreleased
+## 0.2.0 — 2026-12-20
 
 ### Added
 
-- Kesiapan repository publik: Dependabot untuk npm/Actions, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, template issue/PR, README dengan badge/fitur/tabel dokumentasi, serta sanitasi detail host pribadi dari evidence verifikasi. Lisensi Apache-2.0 dan third-party notices dipertahankan. Workflow CI tidak disertakan; gate dijalankan lokal.
+- Workflow GitHub sederhana `.github/workflows/ci.yml`: job `verify` menjalankan build, unit/HTTP tests, dan smoke test E2E (`npm run test:smoke`) pada push `main` dan pull request non-author; job `release` membaca versi `x.y.z` dari heading `CHANGELOG.md`, memverifikasi kecocokan `package.json`, lalu membuat tag dan GitHub Release `vX.Y.Z` bila belum ada. Pull request dari author/owner repository dilewati; author push langsung ke `main`.
+- Kesiapan repository publik: Dependabot untuk npm/Actions, `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, template issue/PR, README dengan badge/fitur/tabel dokumentasi, serta sanitasi detail host pribadi dari evidence verifikasi. Lisensi Apache-2.0 dan third-party notices dipertahankan.
 - Quickstart Docker universal untuk semua OS: helper Bash `scripts/docker.sh` (Linux/macOS) dan PowerShell `scripts/docker.ps1` (Windows) menyediakan init private/idempotent, preflight Docker/Compose/daemon, build/recreate, status, stop retained volume, dan export root CA publik. Env file tidak dieksekusi sebagai shell; command memakai root checkout dan project konsisten. Trust device tetap manual.
 
 - Packaging Docker LAN universal: image Node 24 Linux multi-stage, build context allowlist, runtime non-root, dan Compose bridge network `lan-config`/`app`/`proxy` tanpa host networking. Hanya `proxy` yang mem-publish port HTTPS; `app` bind `0.0.0.0` di jaringan internal pada production HTTPS (`INKSPIRE_BIND_HOST=0.0.0.0`, ditolak di luar itu), companion host tetap default loopback. Token Image Generation hanya pada environment runtime `app`, dan PKI berada pada volume retained. Quickstart `init` mendeteksi host lokal dan mengisi origin hostname `.local` otomatis (`https://<label>.local:<INKSPIRE_HTTPS_PORT>`), dengan `INKSPIRE_HTTPS_PORT` default `8445` dan validasi kecocokan port origin.
@@ -144,4 +145,4 @@ Perubahan penting Inkspire dicatat di sini. Versi package saat ini `0.1.0`; peru
 
 - Gate awal: typecheck/build lulus, 41 tes unit/HTTP, 20 E2E dev, dan 20 E2E compiled production lulus.
 - Audit dependency instalasi pada saat pemeriksaan mencatat 0 temuan; credential sentinel tidak ditemukan dalam build atau workspace fixture.
-- Tidak ada generation GPU nyata pada tahap implementasi awal. Status verifikasi terbaru dicatat pada bagian Unreleased dan [verifikasi](docs/verification.md).
+- Tidak ada generation GPU nyata pada tahap implementasi awal. Status verifikasi terbaru dicatat pada bagian versi terbaru dan [verifikasi](docs/verification.md).

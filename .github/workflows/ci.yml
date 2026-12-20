@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Test and smoke
+    # Pull request hanya untuk non-author; author/maintainer push langsung ke main.
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Run tests
+        run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test
+        run: npm run test:smoke
+
+  release:
+    name: Version and release from CHANGELOG
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Read version from CHANGELOG.md
+        id: version
+        run: |
+          version="$(sed -nE 's/^##[[:space:]]+\[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?([[:space:]]|$).*/\1/p' CHANGELOG.md | head -n 1)"
+          if [ -z "$version" ]; then
+            echo "::error::No x.y.z version heading found in CHANGELOG.md"
+            exit 1
+          fi
+          package_version="$(node -p "require('./package.json').version")"
+          if [ "$package_version" != "$version" ]; then
+            echo "::error::CHANGELOG.md version $version does not match package.json version $package_version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+      - name: Create tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists; skipping."
+            exit 0
+          fi
+          notes="$(mktemp)"
+          awk -v version="$version" '
+            BEGIN { esc = version; gsub(/\./, "\\.", esc) }
+            $0 ~ "^##[[:space:]]+\\[?v?" esc "\\]?([[:space:]]|$)" { found = 1; next }
+            found && /^##[[:space:]]/ { exit }
+            found { print }
+          ' CHANGELOG.md > "$notes"
+          gh release create "v$version" --title "v$version" --notes-file "$notes" --target "$GITHUB_SHA"

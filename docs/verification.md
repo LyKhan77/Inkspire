@@ -465,3 +465,4 @@ Host: Windows 10.0.26300, Docker Desktop `28.4.0` (Linux engine, context `deskto
 - Detail host pribadi (hostname `.local`, IP LAN, path home) pada evidence verifikasi disanitasi ke placeholder generik.
 - Perbaikan test cross-platform: test E2E yang memakai `Meta+` diganti `ControlOrMeta+`. Sebelum perbaikan, suite E2E Windows gagal 4 test karena shortcut macOS tidak memicu undo/select-all; setelah perbaikan, 21 E2E pada empat file terkait lulus (`PASS (21) FAIL (0)`, 96,5 detik).
 - Verifikasi akhir setelah edit: `npm run typecheck` exit 0; `npm test` 20 files/149 tests lulus; `npm run build` exit 0 (artefak `public` platform-specific dikembalikan ke HEAD).
+- Workflow GitHub sederhana ditambahkan: `verify` (build, test, smoke E2E) dan `release` (parsing `x.y.z` dari `CHANGELOG.md` → tag/GitHub Release), dengan pull request author/owner dilewati. Versi package/CHANGELOG dinaikkan ke `0.2.0` untuk rilis pertama workflow.

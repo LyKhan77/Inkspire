@@ -1,6 +1,6 @@
 {
   "name": "inkspire",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,6 +19,7 @@
     "lan:serve": "node --env-file-if-exists=.env dist-server/server/lan-cli.js",
     "test:lan": "node --import tsx tests/network-caddy.ts",
     "test": "vitest run",
+    "test:smoke": "playwright test tests/editor.e2e.ts tests/workspace.e2e.ts tests/ai.e2e.ts",
     "test:e2e": "playwright test",
     "test:docker": "node --import tsx tests/docker-smoke.ts"
   },

@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" /></a>
+  <a href="https://github.com/LyKhan77/Inkspire/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/LyKhan77/Inkspire/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
   <img alt="Node.js 24.x" src="https://img.shields.io/badge/node.js-24.x-5FA04E.svg" />
 </p>
 
@@ -184,7 +185,7 @@ Harness memakai companion `4183`, mock Image Generation `4184`, dan token sentin
 
 Browser yang diuji: Chromium Playwright, viewport 1280×800, 1440×1000, dan 390×844, light/dark. Tes menghasilkan artefak lokal di `output/playwright/`; artefak historis telah dibersihkan dan tidak disertakan dalam repository. Suite otomatis memakai mock. T2I Image Generation nyata juga berhasil pada 8 Oktober 2026: HTTP200, PNG1024×1024, 40 steps/CFG1, 34,611 detik; I2I tetap diverifikasi melalui mock.
 
-Repository tidak menyertakan workflow CI; jalankan gate lokal di atas sebelum push. Gate Docker dan Caddy host bersifat opt-in dan membutuhkan daemon/host yang sesuai.
+Workflow GitHub [.github/workflows/ci.yml](.github/workflows/ci.yml) menjalankan build, unit/HTTP tests, dan smoke test E2E (`npm run test:smoke`) pada push `main` dan pull request non-author. Job release membaca versi `x.y.z` dari heading `CHANGELOG.md`, mencocokkannya dengan `package.json`, lalu membuat tag/GitHub Release `vX.Y.Z` bila belum ada. Pull request dari author/owner dilewati; author push langsung ke `main`. Gate Docker dan Caddy host bersifat opt-in dan dijalankan lokal.
 
 Hasil gate, matrix kriteria, dan artifact: [docs/verification.md](docs/verification.md).
 

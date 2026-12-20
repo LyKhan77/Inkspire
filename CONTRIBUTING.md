@@ -55,8 +55,9 @@ Harness tes memakai port `4183`/`4184`, mock Image Generation, dan environment f
 - Pertahankan transaksi IndexedDB atomik, penulisan serial, guard revision/epoch, satu request generation aktif, dan perilaku tanpa retry otomatis.
 - Jangan menambahkan kredensial, URL operator privat, data mesin pribadi, atau artefak tes ke repository. `.env`, `.env.docker`, sertifikat, dan `output/` sudah diabaikan Git.
 - Perubahan perilaku perlu test yang bermakna untuk data loss, keamanan, race, atau lifecycle. Perubahan dokumentasi cukup diverifikasi tautan dan kesesuaiannya dengan implementasi.
-- Perbarui dokumentasi inti (README, ARCHITECTURE, WORKFLOW, CHANGELOG di bagian **Unreleased**) bila fitur atau workflow berubah. Plan baru tidak di-commit; spesifikasi disimpan di `docs/superpowers/specs/`.
+- Perbarui dokumentasi inti (README, ARCHITECTURE, WORKFLOW, CHANGELOG) bila fitur atau workflow berubah. Untuk perubahan yang belum dirilis, tambahkan bagian **Unreleased** di atas heading versi CHANGELOG; saat rilis, pindahkan ke heading `## x.y.z — tanggal` dan samakan versi `package.json`/`package-lock.json`. Plan baru tidak di-commit; spesifikasi disimpan di `docs/superpowers/specs/`.
 - Commit dan PR harus terfokus. Jangan menambahkan trailer atribusi AI/assistant atas nama siapa pun; kontribusi dicatat atas nama kontributor.
+- Pull request ditujukan untuk kontributor non-author; author/maintainer repository push langsung ke `main`. Workflow GitHub menjalankan build, tests, smoke E2E untuk PR non-author, lalu membuat tag/GitHub Release dari heading versi `x.y.z` di `CHANGELOG.md` saat push `main`.
 
 ## Lisensi kontribusi
 
